@@ -55,5 +55,18 @@ jobs:
           fi
           git commit -m "Integrate Aurotrone and Kunomax source modules"
           git fetch origin main
-          git rebase origin/main
+          if ! git rebase origin/main; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            if [[ "$conflicts" == "UPSTREAMS.lock.json" ]]; then
+              # The importer has just regenerated this lock for the exact snapshots
+              # now staged in modules/. Keep that generated lock during the rebase.
+              git checkout --theirs UPSTREAMS.lock.json
+              git add UPSTREAMS.lock.json
+              GIT_EDITOR=true git rebase --continue
+            else
+              git rebase --abort
+              echo "Unexpected source-module conflict while rebasing MAX import."
+              exit 1
+            fi
+          fi
           git push origin HEAD:main
