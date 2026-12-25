@@ -471,9 +471,11 @@ async function main() {
           });
           const ledgerStatus = result.status === "completed"
             ? "completed"
-            : result.status === "approval_required"
-              ? "approval_required"
-              : "failed";
+            : result.status === "partial"
+              ? "partial"
+              : result.status === "approval_required"
+                ? "approval_required"
+                : "failed";
           await ledger.transition(taskId, ledgerStatus, {
             error: result.message ?? result.error ?? "",
             resultSummary: result.output ?? result.message ?? result.status
@@ -507,9 +509,11 @@ async function main() {
           const result = await orchestrator.execute({ ...body, taskId: saved.taskId });
           const ledgerStatus = result.status === "completed"
             ? "completed"
-            : result.status === "approval_required"
-              ? "approval_required"
-              : "failed";
+            : result.status === "partial"
+              ? "partial"
+              : result.status === "approval_required"
+                ? "approval_required"
+                : "failed";
           await ledger.transition(saved.taskId, ledgerStatus, {
             error: result.message ?? result.error ?? "",
             resultSummary: result.output ?? result.message ?? result.status
