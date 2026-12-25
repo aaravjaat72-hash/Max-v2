@@ -1,4 +1,4 @@
-name: Import MAX engines
+name: Import MAX source modules
 
 on:
   push:
@@ -11,11 +11,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: max-v2-engine-import
+  group: max-v2-source-import
   cancel-in-progress: false
 
 jobs:
-  import-engines:
+  import-source-modules:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -30,26 +30,25 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Import Kunomax and Aurotrone source trees
-        run: bash scripts/import-engines.sh
+      - name: Import all committed source files into MAX modules
+        run: bash scripts/import-sources.sh
 
       - name: Check GitHub single-file size limit
         shell: bash
         run: |
-          oversized="$(find engines -type f -size +95M -print)"
+          oversized="$(find modules -type f -size +95M -print)"
           if [[ -n "$oversized" ]]; then
             echo "Files over 95 MiB cannot be pushed safely to standard GitHub Git storage:"
             echo "$oversized"
             exit 1
           fi
 
-      - name: Commit imported engines
+      - name: Commit unified MAX source modules
         run: |
-          git add -f -- engines/
-          git add -- UPSTREAMS.lock.json
+          git add -A -- engines modules UPSTREAMS.lock.json
           if git diff --cached --quiet; then
-            echo "No engine changes to commit."
+            echo "No source changes to commit."
             exit 0
           fi
-          git commit -m "Import Aurotrone and Kunomax engines"
+          git commit -m "Integrate Aurotrone and Kunomax source modules"
           git push origin HEAD:main
