@@ -1,5 +1,6 @@
 const ROLES = Object.freeze([
   { id: "planner", label: "Planner", kind: "general", capabilities: ["planning"], allowedEffects: ["read_only"] },
+  { id: "max-hybrid", label: "MAX Hybrid agent", kind: "general", capabilities: ["hybrid-agent", "planning", "memory", "audit"], allowedEffects: ["read_only"] },
   { id: "researcher", label: "Researcher", kind: "research", capabilities: ["browser", "python-agent", "provider-profiles"], allowedEffects: ["read_only"] },
   { id: "coder", label: "Software developer", kind: "coding", capabilities: ["toolsets", "terminal-backends", "plugins"], allowedEffects: ["read_only", "reversible_local_write"] },
   { id: "browser-operator", label: "Browser operator", kind: "research", capabilities: ["browser", "computer-control"], allowedEffects: ["read_only", "reversible_local_write"] },
