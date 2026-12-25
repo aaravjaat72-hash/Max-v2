@@ -81,6 +81,27 @@ test("memory deletion is owner-only and rewrites the JSONL store", async () => {
   });
 });
 
+test("only explicitly opted-in normal memories are eligible for model context", async () => {
+  await withStore(async (store) => {
+    const privateRecord = await store.remember({
+      type: "note",
+      content: "This note must stay local to MAX.",
+      source: "owner_note",
+      sensitivity: "private",
+    });
+    const sharedRecord = await store.remember({
+      type: "project",
+      content: "MAX is the single parent repository.",
+      source: "owner_note",
+      sensitivity: "normal",
+      shareWithModels: true,
+    });
+    const eligible = await store.search({ query: "MAX parent", shareWithModelsOnly: true });
+    assert.deepEqual(eligible.map((record) => record.id), [sharedRecord.id]);
+    assert.equal(eligible.some((record) => record.id === privateRecord.id), false);
+  });
+});
+
 test("memory export returns stored records without mutating the store", async () => {
   await withStore(async (store) => {
     await store.remember({ type: "note", content: "First note", source: "manual" });
