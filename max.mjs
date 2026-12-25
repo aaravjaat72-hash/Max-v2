@@ -37,7 +37,7 @@ Usage:
   node max.mjs setup
   node max.mjs doctor
   node max.mjs install
-  node max.mjs chat --kind coding --module aurotrone --model provider/model "Your task"
+  node max.mjs chat --kind research --module hybrid "Research and compare this topic"
   node max.mjs start
   node max.mjs gateway
   node max.mjs capabilities
@@ -55,7 +55,7 @@ Commands:
   setup         Create private MAX configuration and owner/API tokens.
   doctor        Check runtimes, source modules and installed dependencies.
   install       Install both incorporated projects' dependencies locally.
-  chat          Run a task through the selected native module.
+  chat          Run MAX Hybrid or a selected incorporated native agent.
   start         Start the authenticated localhost API and dashboard.
   gateway       Start Aurotrone's local gateway through MAX.
   capabilities  Show the live capability inventory and source readiness.
@@ -71,7 +71,7 @@ Commands:
 
 Chat options:
   --kind       general | reasoning | coding | research | vision | voice | automation
-  --module     aurotrone | kunomax
+  --module     hybrid | auto | aurotrone | kunomax
   --provider   Provider id (optional when model uses provider/model format)
   --model      Model id or provider/model
   --cwd        Workspace directory
@@ -81,7 +81,7 @@ Chat options:
 Examples:
   node max.mjs setup
   node max.mjs doctor
-  node max.mjs chat --kind research --module kunomax --model openrouter/provider-model "Research this topic"
+  node max.mjs chat --kind research --module hybrid "Research this topic"\n  node max.mjs chat --kind coding --module aurotrone --model provider/model "Inspect code"
   node max.mjs agents
   node max.mjs capabilities
   node max.mjs aurotrone --help
@@ -316,9 +316,23 @@ function parseChatArgs(args) {
 }
 
 function routeForChat(config, options) {
-  const existing = resolveModelRoute(options.kind, config.modelRouting);
+  const configured = Array.isArray(config.modelRouting?.routes?.[options.kind])
+    ? config.modelRouting.routes[options.kind]
+    : [];
+  if (options.module === "hybrid") {
+    const hybrid = configured.find((item) => item?.module === "hybrid");
+    if (!hybrid) {
+      throw new Error("No MAX Hybrid route is configured for " + options.kind + ". Add both native engine routes and a synthesis route in config/max.json.");
+    }
+    return hybrid;
+  }
+
+  const preferredModule = options.module;
+  const existing = (preferredModule
+    ? configured.find((item) => item?.module === preferredModule)
+    : configured.find((item) => item?.module !== "hybrid")) ?? resolveModelRoute(options.kind, config.modelRouting);
   const model = options.model ?? existing?.model;
-  const module = options.module ?? existing?.module ?? "aurotrone";
+  const module = preferredModule ?? existing?.module ?? "aurotrone";
   if (!model) {
     throw new Error("No model supplied and no model route is configured. Add a route in config/max.json or pass --model provider/model.");
   }
@@ -326,12 +340,7 @@ function routeForChat(config, options) {
   let provider = options.provider ?? existing?.provider;
   if (!provider && model.includes("/")) provider = model.split("/")[0];
   if (!provider) throw new Error("Provider is required. Use --provider or provider/model format.");
-  return {
-    module,
-    provider,
-    model,
-    baseUrl: existing?.baseUrl,
-  };
+  return { module, provider, model, baseUrl: existing?.baseUrl };
 }
 
 async function chat(args) {
@@ -370,6 +379,7 @@ async function chat(args) {
     kind: options.kind,
     effect: options.effect,
     prompt: options.prompt,
+    metadata: { executionMode: options.module ?? "auto" },
   });
 
   console.log(JSON.stringify(result, null, 2));
