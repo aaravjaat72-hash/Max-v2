@@ -12,7 +12,7 @@ import { createMemoryStore } from "./memory-store.mjs";
 import { MaxAgentCoordinator } from "./agent-coordinator.mjs";
 import { TaskLedger } from "./task-ledger.mjs";
 import { SkillsRegistry } from "./skills-registry.mjs";
-import { listCapabilities } from "./capability-catalog.mjs";
+import { inspectCapabilities } from "./capability-catalog.mjs";
 import { createPlan, executePlan } from "./planner.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -184,7 +184,7 @@ async function main() {
           return sendJson(response, 401, { error: "Unauthorized." });
         }
         return sendJson(response, 200, {
-          capabilities: listCapabilities(),
+          capabilities: await inspectCapabilities(),
           owners: ["max", "aurotrone", "kunomax"]
         });
       }
