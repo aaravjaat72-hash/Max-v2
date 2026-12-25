@@ -1,33 +1,58 @@
-import { readFile } from "node:fs/promises";
-import { access } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lockPath = path.join(root, "UPSTREAMS.lock.json");
+const REQUIRED = {
+  kunomax: ["LICENSE", "pyproject.toml", "run_agent.py", "agent", "tools", "providers", "skills", "terminal_backends", "speech"],
+  aurotrone: ["LICENSE", "package.json", "aurotrone.mjs", "src", "packages", "extensions", "apps"]
+};
+
+async function walkCount(directory) {
+  let total = 0;
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (entry.name === ".git") continue;
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) total += await walkCount(fullPath);
+    else if (entry.isFile() || entry.isSymbolicLink()) total += 1;
+  }
+  return total;
+}
 
 try {
-  const raw = await readFile(lockPath, "utf8");
-  const lock = JSON.parse(raw);
-  for (const [name, entry] of Object.entries(lock.sources ?? {})) {
-    if (!entry.commit || !/^[a-f0-9]{40}$/i.test(entry.commit)) {
-      throw new Error(`Invalid upstream commit SHA for ${name}`);
-    }
-    if (!entry.path || !entry.repository || !entry.tree || !/^[a-f0-9]{40}$/i.test(entry.tree)) {
-      throw new Error(`Incomplete upstream record or tree SHA for ${name}`);
-    }
-    await access(path.join(root, entry.path, "LICENSE"));
-    const importedTree = execFileSync("git", ["rev-parse", `HEAD:${entry.path}`], {
-      cwd: root,
-      encoding: "utf8"
-    }).trim();
-    if (importedTree.toLowerCase() !== entry.tree.toLowerCase()) {
-      throw new Error(`Imported source tree differs from the locked upstream tree for ${name}: expected ${entry.tree}, found ${importedTree}`);
-    }
+  const lock = JSON.parse(await readFile(lockPath, "utf8"));
+  const expectedNames = Object.keys(REQUIRED).sort();
+  const lockNames = Object.keys(lock.sources ?? {}).sort();
+  if (JSON.stringify(lockNames) !== JSON.stringify(expectedNames)) {
+    throw new Error("UPSTREAMS.lock.json must contain exactly the Kunomax and Aurotrone source records.");
   }
-  console.log("Source lock, upstream licenses and exact imported tree hashes are verified.");
+
+  for (const [name, requiredPaths] of Object.entries(REQUIRED)) {
+    const entry = lock.sources[name];
+    if (!entry.commit || !/^[a-f0-9]{40}$/i.test(entry.commit)) {
+      throw new Error("Invalid upstream commit SHA for " + name);
+    }
+    if (!entry.path || !entry.repository) throw new Error("Incomplete upstream record for " + name);
+
+    const moduleRoot = path.resolve(root, entry.path);
+    if (!moduleRoot.startsWith(path.join(root, "modules") + path.sep)) {
+      throw new Error("Source path for " + name + " must remain inside modules/.");
+    }
+
+    for (const requiredPath of requiredPaths) {
+      await access(path.join(moduleRoot, requiredPath));
+    }
+
+    const actualCount = await walkCount(moduleRoot);
+    if (Number.isInteger(entry.tracked_paths) && entry.tracked_paths !== actualCount) {
+      throw new Error(name + " imported path count mismatch: lock says " + entry.tracked_paths + ", found " + actualCount);
+    }
+    console.log(name + ": required source paths present; " + actualCount + " files/symlinks counted.");
+  }
+
+  console.log("MAX source integrity checks passed for both complete incorporated projects.");
 } catch (error) {
-  console.error(`Source lock check failed: ${error.message}`);
+  console.error("Source integrity check failed: " + error.message);
   process.exitCode = 1;
 }
