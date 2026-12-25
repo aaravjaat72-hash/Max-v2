@@ -12,6 +12,7 @@ on:
       - "max-ui/**"
       - "config/**"
       - "scripts/check-source-lock.mjs"
+      - "scripts/import-sources.sh"
       - "UPSTREAMS.lock.json"
       - "package.json"
       - ".github/workflows/max-core-ci.yml"
@@ -39,9 +40,13 @@ jobs:
         run: |
           node --check max.mjs
           node --check max-ui/app.js
+          node --check scripts/check-source-lock.mjs
           for file in max-core/src/*.mjs max-core/test/*.mjs; do
             node --check "$file"
           done
+
+      - name: Check source import script syntax
+        run: bash -n scripts/import-sources.sh
 
       - name: Validate JSON configuration
         run: |
