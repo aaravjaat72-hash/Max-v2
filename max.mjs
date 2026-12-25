@@ -17,6 +17,10 @@ import { createMemoryStore } from "./max-core/src/memory-store.mjs";
 import { MaxOrchestrator } from "./max-core/src/orchestrator.mjs";
 import { MaxAgentCoordinator } from "./max-core/src/agent-coordinator.mjs";
 import { resolveModelRoute } from "./max-core/src/router.mjs";
+import { listCapabilities } from "./max-core/src/capability-catalog.mjs";
+import { createPlan, executePlan } from "./max-core/src/planner.mjs";
+import { SkillsRegistry } from "./max-core/src/skills-registry.mjs";
+import { TaskLedger } from "./max-core/src/task-ledger.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_DIR = path.join(ROOT, "config");
@@ -459,6 +463,106 @@ async function parallelCommand(args) {
   console.log(JSON.stringify(result, null, 2));
   if (result.status !== 'completed') process.exitCode = 1;
 }
+function parseJsonFlag(args, flag) {
+  const index = args.indexOf(flag);
+  if (index < 0 || !args[index + 1]) throw new Error("Missing " + flag + " JSON value.");
+  try { return JSON.parse(args[index + 1]); }
+  catch { throw new Error(flag + " must contain valid JSON."); }
+}
+
+async function capabilitiesCommand(args) {
+  const ownerIndex = args.indexOf("--owner");
+  const owner = ownerIndex >= 0 ? args[ownerIndex + 1] : undefined;
+  console.log(JSON.stringify(listCapabilities({ owner }), null, 2));
+}
+
+async function planCommand(args, shouldExecute = false) {
+  const input = parseJsonFlag(args, "--plan-json");
+  const config = await loadConfig();
+  const plan = createPlan(input, { maxSteps: config.budgets?.maxPlanSteps ?? 16 });
+  if (!shouldExecute) {
+    console.log(JSON.stringify({ plan }, null, 2));
+    return;
+  }
+  const memory = createMemoryStore({
+    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
+    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
+    retentionDays: config.memory?.retentionDays ?? 365,
+  });
+  const orchestrator = new MaxOrchestrator({
+    config,
+    modules: createIntegratedModuleMap(config),
+    approvals: new ApprovalRegistry(),
+    audit: createAuditLogger(path.join(ROOT, ".max-data", "audit.jsonl")),
+    memory,
+  });
+  const coordinator = new MaxAgentCoordinator({
+    orchestrator,
+    maxChildAgents: config.budgets?.maxChildAgents ?? 4,
+    maxConcurrentTasks: config.runtime?.maxConcurrentTasks ?? 3,
+  });
+  const result = await executePlan(plan, coordinator);
+  console.log(JSON.stringify(result, null, 2));
+  if (result.status !== "completed") process.exitCode = 1;
+}
+
+async function tasksCommand(args) {
+  const ledger = new TaskLedger({
+    filePath: path.join(ROOT, ".max-data", "task-ledger.jsonl")
+  });
+  const action = args[0] ?? "list";
+  const records = action === "recoverable"
+    ? await ledger.recoverable()
+    : action === "list"
+      ? await ledger.list({ status: args.includes("--status") ? args[args.indexOf("--status") + 1] : undefined })
+      : null;
+  if (!records) throw new Error("Usage: node max.mjs tasks list|recoverable [--status <status>]");
+  console.log(JSON.stringify({ tasks: records }, null, 2));
+}
+
+async function skillsCommand(args) {
+  const config = await loadConfig();
+  const registry = new SkillsRegistry({
+    rootPath: path.join(ROOT, ".max-data", "skills-registry"),
+    config
+  });
+  const [action, ...rest] = args;
+  const getValue = (flag) => {
+    const index = rest.indexOf(flag);
+    return index >= 0 ? rest[index + 1] : undefined;
+  };
+
+  if (action === "list") {
+    console.log(JSON.stringify({ proposals: await registry.listProposals() }, null, 2));
+    return;
+  }
+  if (action === "propose") {
+    const name = getValue("--name");
+    const file = getValue("--content-file");
+    if (!name || !file) throw new Error("Usage: node max.mjs skills propose --name <slug> --content-file <path> [--risk low|medium|high|security|core]");
+    const content = await readFile(path.resolve(file), "utf8");
+    const proposal = await registry.propose({ name, content, risk: getValue("--risk") ?? "high", source: "owner_cli" });
+    console.log(JSON.stringify({ proposal }, null, 2));
+    return;
+  }
+  if (action === "promote") {
+    const proposalId = getValue("--id");
+    const checks = parseJsonFlag(rest, "--checks-json");
+    if (!proposalId) throw new Error("Usage: node max.mjs skills promote --id <proposal-id> --checks-json '{\\"passed\\":true,\\"checks\\":[{\\"name\\":\\"tests\\",\\"status\\":\\"passed\\"}]}'");
+    const proposal = await registry.promote({ proposalId, validation: checks, ownerAuthorized: true });
+    console.log(JSON.stringify({ proposal }, null, 2));
+    return;
+  }
+  if (action === "rollback") {
+    const name = getValue("--name");
+    const version = getValue("--version");
+    if (!name || !version) throw new Error("Usage: node max.mjs skills rollback --name <slug> --version v001");
+    console.log(JSON.stringify(await registry.rollback({ name, version, ownerAuthorized: true }), null, 2));
+    return;
+  }
+  throw new Error("Usage: node max.mjs skills list|propose|promote|rollback ...");
+}
+
 async function passthroughAurotrone(args) {
   return runInteractive(
     process.execPath,
@@ -498,6 +602,11 @@ async function main() {
   }
   if (command === "memory") return memoryCommand(args);
   if (command === "parallel") return parallelCommand(args);
+  if (command === "capabilities") return capabilitiesCommand(args);
+  if (command === "plan") return planCommand(args, false);
+  if (command === "plan-run") return planCommand(args, true);
+  if (command === "tasks") return tasksCommand(args);
+  if (command === "skills") return skillsCommand(args);
   if (command === "gateway") {
     await loadRootEnv();
     const code = await startGateway();
