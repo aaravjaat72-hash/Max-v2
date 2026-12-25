@@ -15,6 +15,7 @@ import { createAuditLogger } from "./max-core/src/audit.mjs";
 import { createNativeEngineMap, inspectNativeModules } from "./max-core/src/native-runtime.mjs";
 import { createMemoryStore } from "./max-core/src/memory-store.mjs";
 import { MaxOrchestrator } from "./max-core/src/orchestrator.mjs";
+import { MaxAgentCoordinator } from "./max-core/src/agent-coordinator.mjs";
 import { resolveModelRoute } from "./max-core/src/router.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +46,7 @@ Commands:
   start       Start the authenticated, localhost-only MAX API.
   gateway     Start Aurotrone's local gateway through MAX.
   memory      Remember, search, export or owner-delete MAX memory.
+  parallel    Run bounded child tasks through both modules.
   aurotrone   Access the full incorporated Aurotrone CLI.
   kunomax     Access the full incorporated Kunomax CLI.
 
@@ -412,6 +414,34 @@ async function memoryCommand(args) {
   throw new Error("Usage: node max.mjs memory remember|search|export|delete ...");
 }
 
+async function parallelCommand(args) {
+  await loadRootEnv();
+  const config = await loadConfig();
+  const jsonIndex = args.indexOf('--tasks-json');
+  if (jsonIndex < 0 || !args[jsonIndex + 1]) {
+    throw new Error('Usage: node max.mjs parallel --tasks-json \'{"tasks":[...]}\'');
+  }
+  let input;
+  try { input = JSON.parse(args[jsonIndex + 1]); }
+  catch { throw new Error('--tasks-json must contain valid JSON.'); }
+  const auditPath = process.env.MAX_AUDIT_PATH
+    ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH)
+    : path.join(ROOT, '.max-data', 'audit.jsonl');
+  const orchestrator = new MaxOrchestrator({
+    config,
+    engines: createNativeEngineMap(config),
+    approvals: new ApprovalRegistry(),
+    audit: createAuditLogger(auditPath),
+  });
+  const coordinator = new MaxAgentCoordinator({
+    orchestrator,
+    maxChildAgents: config.budgets?.maxChildAgents ?? 4,
+    maxConcurrentTasks: config.runtime?.maxConcurrentTasks ?? 3,
+  });
+  const result = await coordinator.executeParallel(input);
+  console.log(JSON.stringify(result, null, 2));
+  if (result.status !== 'completed') process.exitCode = 1;
+}
 async function passthroughAurotrone(args) {
   return runInteractive(
     process.execPath,
@@ -450,6 +480,7 @@ async function main() {
     return;
   }
   if (command === "memory") return memoryCommand(args);
+  if (command === "parallel") return parallelCommand(args);
   if (command === "gateway") {
     await loadRootEnv();
     const code = await startGateway();
