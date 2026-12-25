@@ -67,3 +67,20 @@ test("credential-like task prompts are not persisted", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("orphaned queued task can be resumed after a process restart", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "max-ledger-"));
+  try {
+    const filePath = path.join(root, "tasks.jsonl");
+    const first = new TaskLedger({ filePath });
+    await first.create({ taskId: "orphan-queued", kind: "coding", prompt: "Continue a queued task" });
+    const recovered = new TaskLedger({ filePath });
+    const resumed = await recovered.resume("orphan-queued");
+    assert.equal(resumed.status, "queued");
+    await recovered.transition("orphan-queued", "running");
+    assert.equal((await recovered.get("orphan-queued")).status, "running");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
