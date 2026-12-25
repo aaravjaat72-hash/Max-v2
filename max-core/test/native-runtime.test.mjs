@@ -8,7 +8,7 @@ const ROOT = path.resolve(process.cwd());
 test("Aurotrone command uses the incorporated source entrypoint and preserves the prompt as one argument", () => {
   const prompt = 'Inspect this source; do not execute shell syntax: $(echo "hello")';
   const spec = buildNativeCommand({
-    engine: "aurotrone",
+    module: "aurotrone",
     task: { prompt },
     route: { provider: "openrouter", model: "openrouter/example-model" },
     config: { runtime: { workspaceRoot: "." } },
@@ -26,7 +26,7 @@ test("Aurotrone command uses the incorporated source entrypoint and preserves th
 test("Kunomax command uses uv and its absolute in-repository Python entrypoint", () => {
   const prompt = "Summarize the local repository";
   const spec = buildNativeCommand({
-    engine: "kunomax",
+    module: "kunomax",
     task: { prompt },
     route: { provider: "openrouter", model: "openrouter/example-model" },
     config: { runtime: { workspaceRoot: "." }, modules: { kunomax: { useUv: true } } },
@@ -47,7 +47,7 @@ test("Kunomax command uses uv and its absolute in-repository Python entrypoint",
 
 test("Kunomax supports a configured direct Python executable", () => {
   const spec = buildNativeCommand({
-    engine: "kunomax",
+    module: "kunomax",
     task: { prompt: "Hello" },
     route: { provider: "openai", model: "gpt-test" },
     config: {
@@ -63,13 +63,13 @@ test("Kunomax supports a configured direct Python executable", () => {
 
 test("native command builder rejects unknown modules and missing models", () => {
   assert.throws(() => buildNativeCommand({
-    engine: "other",
+    module: "other",
     task: { prompt: "Hello" },
     route: { provider: "openai", model: "x" },
   }), /Unknown MAX module/);
 
   assert.throws(() => buildNativeCommand({
-    engine: "aurotrone",
+    module: "aurotrone",
     task: { prompt: "Hello" },
     route: { provider: "openai" },
   }), /No model is configured/);
