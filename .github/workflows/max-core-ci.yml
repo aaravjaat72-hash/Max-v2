@@ -6,6 +6,9 @@ on:
     paths:
       - "max.mjs"
       - "max-core/**"
+      - "modules/**"
+      - "docs/**"
+      - ".gitattributes"
       - "max-ui/**"
       - "config/**"
       - "scripts/check-source-lock.mjs"
