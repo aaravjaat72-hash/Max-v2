@@ -1,0 +1,52 @@
+# Secrets and local configuration
+.env
+.env.local
+.env.*.local
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+private/
+
+# JavaScript / TypeScript
+node_modules/
+.pnpm-store/
+.turbo/
+.nx/
+dist/
+build/
+coverage/
+.next/
+.artifacts/
+*.tsbuildinfo
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Runtime / local state
+.max/
+.max-data/
+.kunomax/
+.aurotrone/
+logs/
+*.log
+*.pid
+*.sock
+*.sqlite
+*.sqlite3
+*.db
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
