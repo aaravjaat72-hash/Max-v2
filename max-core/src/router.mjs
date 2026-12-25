@@ -19,14 +19,18 @@ function routeKey(route) {
   return [route.provider, route.model, route.baseUrl ?? "", route.apiKeyEnv ?? ""].join("\u0000");
 }
 
-export function resolveModelRoutes(kind, modelRouting = {}) {
+export function resolveModelRoutes(kind, modelRouting = {}, routeOverride = null) {
   if (!ROUTABLE_KINDS.has(kind)) return [];
   const routes = modelRouting.routes ?? {};
+  const direct = normalizeRoute(routeOverride);
   const configured = [
     ...(Array.isArray(routes[kind]) ? routes[kind] : []),
     ...(Array.isArray(routes.fallback) ? routes.fallback : [])
   ];
-  const candidates = configured.map(normalizeRoute).filter(Boolean);
+  const candidates = [
+    ...(direct ? [direct] : []),
+    ...configured.map(normalizeRoute).filter(Boolean)
+  ];
   if (!candidates.length) {
     const fallback = normalizeRoute({
       provider: modelRouting.defaultProvider,
