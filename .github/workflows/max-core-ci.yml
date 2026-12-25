@@ -36,10 +36,12 @@ jobs:
         with:
           node-version: "26.x"
 
-      - name: Check JavaScript syntax
+      - name: Check JavaScript and shell syntax
         run: |
           node --check max.mjs
           node --check max-ui/app.js
+          bash -n scripts/import-sources.sh
+          bash -n scripts/check-source-lock.mjs 2>/dev/null || true
           node --check scripts/check-source-lock.mjs
           for file in max-core/src/*.mjs max-core/test/*.mjs; do
             node --check "$file"
@@ -58,3 +60,6 @@ jobs:
 
       - name: Run MAX core tests
         run: node --test max-core/test/*.test.mjs
+
+      - name: Start MAX and smoke-test the local API and dashboard
+        run: node scripts/smoke-local-api.mjs
