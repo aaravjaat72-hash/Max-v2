@@ -1,0 +1,186 @@
+(() => {
+  "use strict";
+  let apiToken = "";
+  let ownerToken = "";
+  let toastTimer;
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+  const pretty = (value) => JSON.stringify(value, null, 2);
+  const showToast = (message) => {
+    $("toast").textContent = message;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+  };
+  const api = async (path, { method = "GET", body, owner = false } = {}) => {
+    if (!apiToken) throw new Error("Connect to MAX first.");
+    const token = owner ? ownerToken : apiToken;
+    if (!token) throw new Error("Owner token required for this action.");
+    const response = await fetch(path, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" })
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    const text = await response.text();
+    let data;
+    try { data = text ? JSON.parse(text) : {}; }
+    catch { data = { error: text || "Invalid server response." }; }
+    if (!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status}).`);
+    return data;
+  };
+  const setConnected = (connected, message = "") => {
+    $("connectionDot").parentElement.classList.toggle("online", connected);
+    $("connectionText").textContent = connected ? "Connected to MAX" : "Not connected";
+    $("connectError").textContent = message;
+    $("connectCard").classList.toggle("connected", connected);
+  };
+  const renderRecords = (container, items, titleKey, detailKey = "content") => {
+    if (!items?.length) { container.innerHTML = '<div class="empty">Nothing to show yet.</div>'; return; }
+    container.innerHTML = items.map((item) => {
+      const status = item.status ? `<span class="status ${escapeHtml(item.status)}">${escapeHtml(item.status)}</span>` : "";
+      const detail = item[detailKey] ?? item.resultSummary ?? item.error ?? "";
+      return `<article class="record"><div class="record-top"><strong>${escapeHtml(item[titleKey] ?? item.taskId ?? item.name ?? item.id ?? "Record")}</strong>${status}</div><p>${escapeHtml(detail)}</p></article>`;
+    }).join("");
+  };
+  const connect = async () => {
+    await api("/v1/capabilities");
+    setConnected(true);
+    $("connectError").textContent = "";
+    await refreshAll();
+    showToast("Connected to your local MAX runtime.");
+  };
+  const refreshAll = async () => {
+    if (!apiToken) return;
+    try {
+      const [modules, capabilities, tasks, skills] = await Promise.all([
+        api("/v1/modules"), api("/v1/capabilities"), api("/v1/tasks?limit=30"), api("/v1/skills/proposals?limit=50")
+      ]);
+      $("moduleCount").textContent = modules.modules.length;
+      $("capabilityCount").textContent = capabilities.capabilities.length;
+      $("taskCount").textContent = tasks.tasks.length;
+      $("skillCount").textContent = skills.proposals.length;
+      $("moduleCards").innerHTML = modules.modules.map((module) => `
+        <article class="module-card"><div class="record-top"><h4>${escapeHtml(module.name.toUpperCase())}</h4><span class="status">${module.sourcePresent && module.manifestPresent ? "SOURCE PRESENT" : "MISSING"}</span></div>
+        <p>${escapeHtml(module.root)} · Local native runtime</p><div class="tags"><span class="tag">Source ${module.sourcePresent ? "OK" : "Missing"}</span><span class="tag">Manifest ${module.manifestPresent ? "OK" : "Missing"}</span><span class="tag">Dependencies ${module.dependencyReady ? "Ready" : "Not installed"}</span></div></article>`).join("");
+      renderRecords($("tasksList"), tasks.tasks.slice(0,15), "taskId", "resultSummary");
+      renderRecords($("skillsList"), skills.proposals, "name", "status");
+      $("capabilityList").innerHTML = capabilities.capabilities.map((cap) => `
+        <article class="cap-card"><h4>${escapeHtml(cap.label)}</h4><p>${escapeHtml(cap.area)} · ${escapeHtml(cap.integration)}</p><small>OWNER: ${escapeHtml(cap.owner.toUpperCase())}</small></article>`).join("");
+      $("lastUpdated").textContent = "Updated " + new Date().toLocaleTimeString();
+    } catch (error) {
+      setConnected(false, error.message);
+    }
+  };
+  const navigate = (view) => {
+    document.querySelectorAll(".view").forEach((node) => node.classList.toggle("active", node.id === `view-${view}`));
+    document.querySelectorAll(".nav-item").forEach((node) => node.classList.toggle("active", node.dataset.view === view));
+    const active = document.querySelector(`[data-view="${view}"]`);
+    $("pageTitle").textContent = active?.textContent.trim() || view;
+    $("crumb").textContent = "MAX WORKSPACE / " + view.toUpperCase();
+    if (view === "tasks") loadTasks();
+    if (view === "skills") loadSkills();
+  };
+  const loadTasks = async () => {
+    const data = await api("/v1/tasks?limit=100");
+    renderRecords($("tasksList"), data.tasks, "taskId", "resultSummary");
+  };
+  const loadRecoverable = async () => {
+    const data = await api("/v1/tasks/recoverable");
+    renderRecords($("recoverableList"), data.tasks, "taskId", "prompt");
+  };
+  const loadSkills = async () => {
+    const data = await api("/v1/skills/proposals?limit=100");
+    renderRecords($("skillsList"), data.proposals, "name", "status");
+  };
+
+  $("connectForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    apiToken = $("apiToken").value.trim();
+    ownerToken = $("ownerToken").value.trim();
+    try { await connect(); }
+    catch (error) { setConnected(false, error.message); }
+  });
+  $("nav").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-view]");
+    if (button) navigate(button.dataset.view);
+  });
+  document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.go)));
+  $("refreshBtn").addEventListener("click", () => refreshAll().catch((error) => showToast(error.message)));
+
+  $("taskForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const result = $("taskResult"); result.hidden = false; result.textContent = "Running task…";
+    try {
+      const body = {
+        kind: $("taskKind").value, effect: $("taskEffect").value,
+        prompt: $("taskPrompt").value.trim(), target: $("taskTarget").value.trim()
+      };
+      const data = await api("/v1/tasks", { method: "POST", body });
+      result.textContent = pretty(data);
+      showToast(data.status === "approval_required" ? "Task needs owner approval." : "Task execution finished.");
+      await refreshAll();
+    } catch (error) { result.textContent = error.message; }
+  });
+  $("planForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const result = $("planResult"); result.hidden = false; result.textContent = "Executing validated plan…";
+    try {
+      const body = JSON.parse($("planJson").value);
+      const data = await api("/v1/plans/execute", { method: "POST", body });
+      result.textContent = pretty(data); await refreshAll();
+    } catch (error) { result.textContent = error.message; }
+  });
+  $("validatePlan").addEventListener("click", async () => {
+    const result = $("planResult"); result.hidden = false;
+    try {
+      const data = await api("/v1/plans", { method: "POST", body: JSON.parse($("planJson").value) });
+      result.textContent = pretty(data); showToast("Plan is valid.");
+    } catch (error) { result.textContent = error.message; }
+  });
+  $("loadTasks").addEventListener("click", () => loadTasks().catch((error) => showToast(error.message)));
+  $("loadRecoverable").addEventListener("click", () => loadRecoverable().catch((error) => showToast(error.message)));
+  $("memoryForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const data = await api("/v1/memory", { method: "POST", body: {
+        type: $("memoryType").value.trim() || "note",
+        content: $("memoryText").value.trim(), source: "max_dashboard",
+        project: $("memoryProject").value.trim(), tags: $("memoryTags").value.split(",").map(x => x.trim()).filter(Boolean)
+      }});
+      $("memorySaveResult").textContent = "Saved memory " + data.record.id;
+      $("memoryText").value = ""; showToast("Memory saved.");
+    } catch (error) { $("memorySaveResult").textContent = error.message; }
+  });
+  $("searchMemory").addEventListener("click", async () => {
+    try {
+      const data = await api("/v1/memory?query=" + encodeURIComponent($("memoryQuery").value));
+      renderRecords($("memoryResults"), data.records, "id", "content");
+    } catch (error) { $("memoryResults").textContent = error.message; }
+  });
+  $("exportMemory").addEventListener("click", async () => {
+    try {
+      const data = await api("/v1/memory/export", { owner: true });
+      $("memoryResults").innerHTML = `<pre class="result-box">${escapeHtml(pretty(data))}</pre>`;
+    } catch (error) { showToast(error.message); }
+  });
+  $("skillForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const data = await api("/v1/skills/proposals", { method: "POST", body: {
+        name: $("skillName").value.trim(), risk: $("skillRisk").value,
+        content: $("skillContent").value, source: "max_dashboard"
+      }});
+      $("skillResult").textContent = "Proposal created: " + data.proposal.id;
+      await loadSkills();
+    } catch (error) { $("skillResult").textContent = error.message; }
+  });
+  $("loadSkills").addEventListener("click", () => loadSkills().catch((error) => showToast(error.message)));
+  fetch("/health").then((response) => response.json()).then((data) => {
+    if (data.ok) showToast("MAX local runtime is reachable. Connect with your token.");
+  }).catch(() => {});
+})();
