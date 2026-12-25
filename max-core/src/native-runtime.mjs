@@ -149,12 +149,16 @@ function runProcess(spec, { timeoutMs, env = process.env } = {}) {
       const out = Buffer.concat(stdout).toString("utf8").trim();
       const err = redact(Buffer.concat(stderr).toString("utf8").trim());
       if (timedOut) {
-        finish(new Error("MAX module timed out after " + Math.round(timeout / 1000) + " seconds."));
+        const error = new Error("MAX module timed out after " + Math.round(timeout / 1000) + " seconds.");
+        error.retryable = true;
+        finish(error);
         return;
       }
       if (code !== 0) {
         const detail = err || out || `Process exited with code ${code ?? signal ?? "unknown"}.`;
-        finish(new Error(redact(detail.slice(-4_000))));
+        const error = new Error(redact(detail.slice(-4_000)));
+        error.retryable = /\\b429\\b|rate.?limit|temporar|timeout|timed out|econnreset|econnrefused|enotfound|network|\\b5\\d\\d\\b/i.test(detail);
+        finish(error);
         return;
       }
       finish(null, { output: out, stderr: err, exitCode: code });
