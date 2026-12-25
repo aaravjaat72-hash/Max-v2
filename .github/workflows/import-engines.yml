@@ -45,7 +45,8 @@ jobs:
 
       - name: Commit imported engines
         run: |
-          git add -f engines\n          git add UPSTREAMS.lock.json
+          git add -f -- engines/
+          git add -- UPSTREAMS.lock.json
           if git diff --cached --quiet; then
             echo "No engine changes to commit."
             exit 0
