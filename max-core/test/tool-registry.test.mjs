@@ -17,3 +17,11 @@ test("tool registry enforces approvals for external effects", async () => {
   const receipt = approvals.create({ taskId: "t1", effect: "external_message", target: "contact" });
   assert.equal((await registry.invoke("max.external", {}, { taskId: "t1", target: "contact", approvalId: receipt.approvalId })).result, "sent");
 });
+
+test("tool registry rejects unknown side-effect classes", () => {
+  const registry = new MaxToolRegistry();
+  assert.throws(
+    () => registry.register({ id: "max.invalid.effect", description: "Must not register", effect: "unrestricted", handler() {} }),
+    /Unsupported tool effect/
+  );
+});
