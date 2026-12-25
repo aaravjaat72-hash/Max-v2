@@ -118,7 +118,7 @@ async function main() {
     allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
     retentionDays: config.memory?.retentionDays ?? 365,
   });
-  const orchestrator = new MaxOrchestrator({ config, engines, approvals, audit });
+  const orchestrator = new MaxOrchestrator({ config, engines, approvals, audit, memory });
   const coordinator = new MaxAgentCoordinator({
     orchestrator,
     maxChildAgents: config.budgets?.maxChildAgents ?? 4,
