@@ -21,6 +21,7 @@ import { inspectCapabilities } from "./max-core/src/capability-catalog.mjs";
 import { createPlan, executePlan } from "./max-core/src/planner.mjs";
 import { SkillsRegistry } from "./max-core/src/skills-registry.mjs";
 import { TaskLedger } from "./max-core/src/task-ledger.mjs";
+import { listAgentRoles } from "./max-core/src/agent-roster.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_DIR = path.join(ROOT, "config");
@@ -603,6 +604,10 @@ async function main() {
   if (command === "memory") return memoryCommand(args);
   if (command === "parallel") return parallelCommand(args);
   if (command === "capabilities") return capabilitiesCommand(args);
+  if (command === "agents") {
+    console.log(JSON.stringify({ agents: listAgentRoles() }, null, 2));
+    return;
+  }
   if (command === "plan") return planCommand(args, false);
   if (command === "plan-run") return planCommand(args, true);
   if (command === "tasks") return tasksCommand(args);
