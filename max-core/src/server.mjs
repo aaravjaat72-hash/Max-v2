@@ -9,6 +9,7 @@ import { createAuditLogger } from "./audit.mjs";
 import { createNativeEngineMap, inspectNativeModules } from "./native-runtime.mjs";
 import { MaxOrchestrator } from "./orchestrator.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
+import { MaxAgentCoordinator } from "./agent-coordinator.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DEFAULT_CONFIG = path.join(ROOT, "config", "max.json");
@@ -76,7 +77,10 @@ function mapTaskStatus(status) {
     case "route_not_configured":
     case "module_not_configured":
     case "audit_unavailable": return 503;
-    case "module_error": return 502;
+    case "module_error":
+    case "failed": return 502;
+    case "partial": return 207;
+    case "invalid_plan": return 400;
     default: return 500;
   }
 }
@@ -115,6 +119,11 @@ async function main() {
     retentionDays: config.memory?.retentionDays ?? 365,
   });
   const orchestrator = new MaxOrchestrator({ config, engines, approvals, audit });
+  const coordinator = new MaxAgentCoordinator({
+    orchestrator,
+    maxChildAgents: config.budgets?.maxChildAgents ?? 4,
+    maxConcurrentTasks: config.runtime?.maxConcurrentTasks ?? 3,
+  });
 
   const server = http.createServer(async (request, response) => {
     try {
@@ -202,6 +211,14 @@ async function main() {
         return sendJson(response, 201, receipt);
       }
 
+      if (request.method === "POST" && url.pathname === "/v1/parallel-tasks") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const body = await readJsonBody(request);
+        const result = await coordinator.executeParallel(body);
+        return sendJson(response, mapTaskStatus(result.status), result);
+      }
       if (request.method === "POST" && url.pathname === "/v1/tasks") {
         if (!authorized(request, apiToken)) {
           return sendJson(response, 401, { error: "Unauthorized." });
