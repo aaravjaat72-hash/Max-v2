@@ -108,7 +108,7 @@ export class TaskLedger {
     await this.load();
     const current = this.records.get(taskId);
     if (!current) throw new Error("Task was not found in the MAX ledger.");
-    if (!["paused", "approval_required", "failed"].includes(current.status)) {
+    if (!["queued", "paused", "approval_required", "failed"].includes(current.status)) {
       throw new Error("Only paused, approval-required or failed tasks can be resumed.");
     }
     if (current.status === "failed" && ownerAuthorized !== true) {
