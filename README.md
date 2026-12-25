@@ -94,13 +94,13 @@ node max.mjs start
 MAX also includes a local persistent memory store and bounded parent-level task coordination:
 
 ```bash
-node max.mjs memory remember --type project --source owner_note --project MAX --text "MAX is the single final repository"
+node max.mjs memory remember --type project --source owner_note --project MAX --text "MAX is the single final repository" --share-with-models
 node max.mjs memory search --query "single final repository"
 node max.mjs memory export
 node max.mjs parallel --tasks-json '{"tasks":[{"kind":"research","effect":"read_only","prompt":"Research topic A"},{"kind":"coding","effect":"read_only","prompt":"Inspect project code"}]}'
 ```
 
-Memory records retain type, source provenance, sensitivity label, timestamps, project/session labels and metadata. Sensitive records are blocked unless the local MAX policy explicitly enables them. Deletion is owner-authorized.
+Memory records retain type, source provenance, sensitivity label, timestamps, project/session labels and metadata. They are not sent to models unless you explicitly add `--share-with-models`; only normal-sensitivity records with that flag are eligible for task context. Sensitive records are blocked unless the local MAX policy explicitly enables them, and even then they are not shared with models. Deletion is owner-authorized.
 
 The loopback API also exposes `POST /v1/parallel-tasks`, `GET/POST /v1/memory`, owner-only memory export/deletion, `GET /v1/modules` and `POST /v1/tasks`. Parallel plans are capped by `budgets.maxChildAgents` and runtime concurrency limits. Provider fallback is bounded and applies automatically only to retryable read-only tasks; local writes and external side effects are not automatically retried.
 
