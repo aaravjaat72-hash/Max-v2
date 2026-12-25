@@ -3,9 +3,9 @@ Copyright (c) 2026 Aarav Malik
 Project attribution: SBB
 
 This license applies only to original MAX-authored source code, configuration,
-documentation and other project material in this repository, excluding all
-third-party and incorporated source material that carries its own license or
-copyright notice.
+documentation and other project material in this repository. It excludes
+third-party and adapted source material identified in THIRD_PARTY_NOTICES.md
+and THIRD_PARTY_LICENSES/, which remains governed by its own applicable license.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of MAX-authored material covered by this license, to use, reproduce, modify,
@@ -28,8 +28,6 @@ OR OTHER LIABILITY ARISING FROM THE MATERIAL OR ITS USE.
 THIRD-PARTY MATERIAL EXCEPTION
 
 This license does not replace, restrict or supersede licenses that apply to
-third-party or incorporated material. In particular, Aurotrone and Kunomax
-source code under modules/ retains its original MIT licenses and required
-copyright notices. Their license files and any additional notices must be
-preserved with those source modules. Other dependencies remain governed by
-their own licenses.
+third-party or adapted material. Kunomax and Aurotrone notices are listed in
+THIRD_PARTY_NOTICES.md, with the corresponding MIT license texts retained in
+THIRD_PARTY_LICENSES/. Other dependencies remain governed by their own licenses.

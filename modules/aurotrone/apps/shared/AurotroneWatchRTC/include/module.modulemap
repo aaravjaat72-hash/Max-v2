@@ -1,4 +1,0 @@
-module AurotroneWatchRTC {
-    header "AurotroneWatchRTC.h"
-    export *
-}

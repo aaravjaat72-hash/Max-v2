@@ -1,1 +1,0 @@
-../../../shared/AurotroneKit/Tests/AurotroneKitTests/NativeGatewayWebSocketFixture.swift

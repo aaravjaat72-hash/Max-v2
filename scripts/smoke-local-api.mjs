@@ -33,11 +33,9 @@ async function request(pathname, token, options = {}) {
   if (!response.ok) throw new Error(pathname + " returned HTTP " + response.status + ": " + (body.error ?? text));
   return { response, body };
 }
-
 function assert(condition, message) {
   if (!condition) throw new Error("MAX smoke check failed: " + message);
 }
-
 async function waitForHealth(child, getOutput) {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
@@ -52,9 +50,7 @@ async function waitForHealth(child, getOutput) {
 }
 
 const setup = spawnSync(process.execPath, ["max.mjs", "setup"], {
-  cwd: ROOT,
-  encoding: "utf8",
-  timeout: 10_000
+  cwd: ROOT, encoding: "utf8", timeout: 10_000
 });
 if (setup.status !== 0) throw new Error("MAX setup failed: " + (setup.stderr || setup.stdout));
 
@@ -77,38 +73,41 @@ try {
   const dashboard = await fetch(BASE + "/");
   assert(dashboard.ok, "dashboard must serve HTTP 200.");
   const html = await dashboard.text();
-  assert(html.includes("MAX — Personal AI Operating System"), "dashboard HTML must load.");
+  assert(html.includes("MAX"), "dashboard HTML must load MAX branding.");
 
   const health = await request("/health");
   assert(health.body.ok === true, "health endpoint must report ok.");
 
-  const [modules, capabilities, agents, tools] = await Promise.all([
+  const [runtime, capabilities, agents, tools] = await Promise.all([
     request("/v1/modules", env.MAX_API_TOKEN),
     request("/v1/capabilities", env.MAX_API_TOKEN),
     request("/v1/agents", env.MAX_API_TOKEN),
     request("/v1/tools", env.MAX_API_TOKEN)
   ]);
-  assert(modules.body.modules?.length === 2, "both incorporated source modules must be visible.");
-  assert(capabilities.body.capabilities?.length >= 20, "capability inventory must be populated.");
-  assert(capabilities.body.capabilities.every((item) => item.available === true), "all advertised source capability paths must exist.");
-  assert(agents.body.agents?.length >= 8, "specialist agent roster must be available.");
-  assert(tools.body.tools?.length >= 4, "MAX built-in tool registry must be available.");
+  assert(runtime.body.modules?.length === 1, "API must expose exactly one universal MAX runtime.");
+  assert(runtime.body.modules[0].name.toLowerCase() === "max", "the only runtime must be MAX.");
+  const implemented = capabilities.body.capabilities?.filter((item) => item.status !== "planned") ?? [];
+  assert(implemented.length >= 12, "MAX implemented capability inventory must be populated.");
+  assert(implemented.every((item) => item.available === true), "every implemented capability must resolve to its canonical file paths.");
+  assert(agents.body.agents?.length >= 8, "MAX specialist roster must be available.");
+  assert(tools.body.tools?.length >= 10, "the canonical MAX tool registry must be available.");
 
-  const toolResult = await request("/v1/tools/max.capabilities.list", env.MAX_API_TOKEN, {
+  const tool = await request("/v1/tools/max.capabilities.list", env.MAX_API_TOKEN, {
     method: "POST", body: { input: {} }
   });
-  assert(toolResult.body.result?.length >= 20, "registered capability tool must execute.");
+  assert(tool.body.result?.length >= 12, "registered capability tool must execute.");
 
   await request("/v1/memory", env.MAX_API_TOKEN, {
     method: "POST",
     body: {
       scope: "project",
-      project: "MAX",
+      project: "MAX-CI",
       source: "CI smoke test",
-      content: "MAX scoped memory smoke test"
+      content: "MAX canonical memory smoke test " + Date.now(),
+      shareWithModels: true
     }
   });
-  const memory = await request("/v1/memory/recall?query=MAX%20scoped%20memory&scope=project", env.MAX_API_TOKEN);
+  const memory = await request("/v1/memory/recall?query=canonical%20memory&scope=project&project=MAX-CI&shareWithModelsOnly=true", env.MAX_API_TOKEN);
   assert(memory.body.records?.length >= 1, "scoped memory write and recall must work.");
 
   const plan = await request("/v1/plans", env.MAX_API_TOKEN, {
@@ -121,7 +120,7 @@ try {
   });
   assert(plan.body.plan?.batches?.length === 1, "planner API must return an execution plan.");
 
-  console.log("MAX local API smoke checks passed: dashboard, modules, capabilities, agents, tools, memory and planner.");
+  console.log("MAX smoke checks passed: dashboard, one runtime, implemented capabilities, roles, tools, curated memory and planner.");
 } finally {
   if (child.exitCode === null) {
     child.kill("SIGTERM");

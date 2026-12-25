@@ -10,11 +10,11 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveModelRoute } from "./max-core/src/router.mjs";
-import { inspectCapabilities } from "./max-core/src/capability-catalog.mjs";
-import { createPlan, executePlan } from "./max-core/src/planner.mjs";
-import { listAgentRoles } from "./max-core/src/agent-roster.mjs";
-import { createMaxRuntime } from "./max-core/src/runtime.mjs";
+import { resolveModelRoute } from "./max-core/src/providers/router.mjs";
+import { inspectCapabilities } from "./max-core/src/capabilities/catalog.mjs";
+import { createPlan, executePlan } from "./max-core/src/planning/planner.mjs";
+import { listAgentRoles } from "./max-core/src/agent/roster.mjs";
+import { createMaxRuntime } from "./max-core/src/runtime/factory.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_DIR = path.join(ROOT, "config");
@@ -177,7 +177,7 @@ async function doctor() {
   });
   checks.push({
     name: "Persistent data directory",
-    ok: await fileExists(path.join(ROOT, ".max-data")) || await canCreateDataDirectory(),
+    ok: await canCreateDataDirectory(),
     detail: path.join(ROOT, ".max-data")
   });
   const routes = Object.values(config.modelRouting?.routes ?? {}).flat();
@@ -467,7 +467,7 @@ async function main() {
   if (command === "chat" || command === "run") return chat(args);
   if (command === "start" || command === "server") {
     await loadRootEnv();
-    await import("./max-core/src/server.mjs");
+    await import("./max-core/src/api/server.mjs");
     return;
   }
   if (command === "memory") return memoryCommand(args);

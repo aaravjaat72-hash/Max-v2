@@ -1,1 +1,0 @@
-export const NPM_CLI_REPORT = "AUROTRONE_NPM_CLI:";

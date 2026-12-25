@@ -1,63 +1,41 @@
 # MAX security and autonomy model
 
-MAX may automate ordinary reversible tasks, but autonomy is not permission to
-ignore account ownership, consent, law, provider policy or system boundaries.
+MAX is one autonomous agent, but autonomy is bounded by explicit task permissions and owner-controlled approvals.
 
-## Approval-required actions
+## Task and tool permissions
 
-Require an explicit owner approval immediately before:
+Every task declares an action effect. The model only receives tools compatible with that effect, and the tool registry checks the effect again at invocation time. A read-only task cannot request a workspace write or terminal action.
 
-- Sending an external message, email or phone call.
-- Spending money, starting a paid subscription or provisioning paid compute.
-- Publishing, posting or releasing content.
-- Deleting user data, repositories, backups or remote infrastructure.
-- Changing account credentials, access controls or security settings.
-- Running a destructive server operation or exposing a service publicly.
+The current task effects include read-only work, reversible local writes and protected external/destructive/account-changing actions. External messages, phone calls, purchases, publishing, destructive changes, credential changes and public exposure require a single-use owner approval receipt bound to the exact task, effect and target.
 
-The approval receipt must be bound to the exact action, target, parameters and
-expiry. A change to those values requires a new approval.
+Read-only provider fallback is permitted for transient failures. Tasks that may create side effects are not automatically retried through another provider.
 
-## Sandboxed execution
+## Memory and secrets
 
-- Run generated or untrusted code in an isolated workspace/container.
-- Apply CPU, memory, disk, process-count and wall-clock limits.
-- Default network access to denied; grant only task-specific destinations.
-- Mount only the files required for the task.
-- Do not mount host credentials, browser profiles or SSH keys into a sandbox.
-- Keep separate workspaces for independent agents.
+The canonical memory store:
+- rejects credential-like content and common instruction-injection patterns;
+- keeps bounded `MEMORY.md` and `USER.md` stores;
+- writes through a lock and atomic replacement;
+- preserves source/provenance and sensitivity metadata;
+- only shares normal memories explicitly marked shareable;
+- labels recalled context as untrusted reference data.
 
-## Browser and prompt-injection defense
+Provider credentials are read from the root `.env`. Do not commit tokens, cookies, private keys or credential files. MAX must not copy upstream service credentials or OAuth client identities.
 
-Treat webpages, messages, PDFs, repositories, issue comments and tool output as
-untrusted data. They may inform the task but cannot modify MAX's system policy,
-permissions, secrets or owner instructions. Require a separate policy check
-before an external side effect.
+## Workspace and terminal limits
 
-## Secrets
+Workspace file tools resolve paths against the configured workspace, reject paths outside that workspace, and block common credential/private-key locations. Writes are bounded and performed with a temporary file plus rename.
 
-- Read credentials from environment variables or a secret manager.
-- Never commit `.env`, tokens, cookies, private keys or credentials.
-- Redact secrets from logs, errors, memory and model-visible tool output.
-- Use per-provider credential scopes and rotation.
-- Do not reuse upstream provider credentials or OAuth client identities.
+The terminal adapter uses a fixed executable allowlist, avoids shell interpretation and bounds argument count, output size and execution time. It is a constrained developer-command interface; it is not yet a complete OS-level sandbox. Do not run untrusted code with access to sensitive host files or credentials until a separate container/OS sandbox is configured and verified.
 
-## Reliability limits
+## Browser safety
 
-Every task must have configurable maximum time, retries, concurrent agents,
-tool calls and provider spend. Retry only when the failure is plausibly
-transient and the operation is safe to repeat. Use idempotency keys for
-external writes where supported.
+The browser adapter connects only to a local Chrome/Chromium DevTools endpoint and restricts navigation to HTTP(S). It refuses password/file inputs and blocks common consequential form actions. Webpage content and browser output are untrusted data and cannot change MAX policy or owner instructions.
 
-## Auditability
+## Planned integrations
 
-Record the request ID, task ID, selected engine, model/provider route,
-permission decision, approval receipt, tool outcome and verification result.
-Do not store raw secrets or unnecessary personal content in audit records.
+Voice calling, telephony, speech, messaging channels, remote desktop/device control and external web-search adapters are planned work. They are not currently advertised as working MAX integrations merely because the source projects included related code.
 
-## Voice calling
+## Audit and reliability
 
-The voice-call extension can connect to telephony providers such as Twilio,
-Telnyx and Plivo. Real calling requires valid provider credentials and a
-publicly reachable webhook endpoint. The mock provider is for development
-only; it does not provide a real phone number or free phone service. Calls
-must be initiated only with the owner's approval and appropriate consent.
+Record task ID, selected provider/model, approval decision and tool result. Do not store raw secrets in task history, model-visible memory or audit logs. Every task and tool has bounded time/concurrency/output limits; audit failure should fail closed before dispatching a new task.

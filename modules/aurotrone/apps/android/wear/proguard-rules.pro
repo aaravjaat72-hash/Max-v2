@@ -1,2 +1,0 @@
--keepattributes *Annotation*
--keepclassmembers class ai.aurotrone.wear.** { *; }

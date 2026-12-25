@@ -1,4 +1,4 @@
-name: MAX core CI
+name: MAX universal agent CI
 
 on:
   push:
@@ -6,15 +6,15 @@ on:
     paths:
       - "max.mjs"
       - "max-core/**"
-      - "modules/**"
-      - "docs/**"
-      - ".gitattributes"
       - "max-ui/**"
       - "config/**"
-      - "scripts/check-source-lock.mjs"
-      - "scripts/import-sources.sh"
-      - "UPSTREAMS.lock.json"
+      - "docs/**"
+      - "scripts/**"
       - "package.json"
+      - "SOURCE_SELECTION.lock.json"
+      - "THIRD_PARTY_NOTICES.md"
+      - "THIRD_PARTY_LICENSES/**"
+      - "LICENSE"
       - ".github/workflows/max-core-ci.yml"
   pull_request:
     branches: [main]
@@ -26,7 +26,7 @@ permissions:
 jobs:
   validate-max:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out MAX
         uses: actions/checkout@v4
@@ -36,31 +36,25 @@ jobs:
         with:
           node-version: "26.x"
 
-      - name: Check JavaScript and shell syntax
+      - name: Validate JavaScript syntax
+        shell: bash
         run: |
+          set -euo pipefail
+          find max-core/src max-core/test scripts -type f -name '*.mjs' -print0 |
+            while IFS= read -r -d '' file; do node --check "$file"; done
           node --check max.mjs
           node --check max-ui/app.js
-          bash -n scripts/import-sources.sh
-          node --check scripts/check-source-lock.mjs
-          node --check scripts/smoke-local-api.mjs
-          node --check scripts/check-source-lock.mjs
-          for file in max-core/src/*.mjs max-core/test/*.mjs; do
-            node --check "$file"
-          done
 
-      - name: Check source import script syntax
-        run: bash -n scripts/import-sources.sh
-
-      - name: Validate JSON configuration
+      - name: Validate JSON configuration and source selection
         run: |
           node -e "JSON.parse(require('node:fs').readFileSync('config/max.example.json', 'utf8'))"
-          node -e "JSON.parse(require('node:fs').readFileSync('UPSTREAMS.lock.json', 'utf8'))"
+          node -e "JSON.parse(require('node:fs').readFileSync('SOURCE_SELECTION.lock.json', 'utf8'))"
 
-      - name: Verify incorporated source provenance
-        run: node scripts/check-source-lock.mjs
+      - name: Verify canonical single-component layout
+        run: node scripts/check-curation.mjs
 
-      - name: Run MAX core tests
-        run: node --test max-core/test/*.test.mjs
+      - name: Run all tests recursively
+        run: node scripts/run-tests.mjs
 
       - name: Start MAX and smoke-test the local API and dashboard
         run: node scripts/smoke-local-api.mjs

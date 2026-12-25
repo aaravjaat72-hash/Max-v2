@@ -1,33 +1,31 @@
 # Third-party notices
 
-MAX v2 incorporates source code from the repositories below. Their source files retain their original license and copyright notices.
+MAX is one independent agent. It does not vendor the complete Kunomax or Aurotrone repositories. It selects and adapts a limited number of components and retains the applicable upstream license notices below.
+
+## Kunomax
+
+- Repository: https://github.com/aaravjaat72-hash/kunomax
+- Selected areas reviewed: memory store, memory tool, persistence and memory threat scanning.
+- License: MIT
+- Copyright: Copyright (c) 2025 Nous Research
+- License text: [THIRD_PARTY_LICENSES/KUNOMAX-MIT.txt](THIRD_PARTY_LICENSES/KUNOMAX-MIT.txt)
+
+The curated-memory implementation in MAX is a Node.js rewrite informed by the selected Kunomax memory design. No upstream account credentials, OAuth client IDs, tokens or private user data are included. The upstream MIT notice includes an additional warning against reusing Nous Research OAuth client credentials; that warning is retained in the license file.
 
 ## Aurotrone
 
-- Source snapshot: `V2-auro`
-- Upstream project: [aurotrone/aurotrone](https://github.com/aurotrone/aurotrone)
-- MAX source path: `modules/aurotrone/`
+- Repository: https://github.com/aaravjaat72-hash/V2-auro
+- Selected areas reviewed: browser extension and browser/CDP agent integration.
 - License: MIT
-- Copyright notice in upstream license: Copyright (c) 2026 OpenClaw Foundation
+- Copyright: Copyright (c) 2026 OpenClaw Foundation
+- License text: [THIRD_PARTY_LICENSES/AUROTRONE-MIT.txt](THIRD_PARTY_LICENSES/AUROTRONE-MIT.txt)
 
-The MIT license applies to imported Aurotrone material. Preserve its original `LICENSE`, `THIRD_PARTY_NOTICES.md`, package manifests and all additional upstream notices. MAX does not claim ownership of this upstream material.
-
-## Kunomax Agent
-
-- Source snapshot: `kunomax`
-- Upstream project: [aurotrone/kunomax](https://github.com/aurotrone/kunomax)
-- MAX source path: `modules/kunomax/`
-- License: MIT
-- Copyright notice in upstream license: Copyright (c) 2025 Nous Research
-
-The MIT license applies to imported Kunomax material. Preserve its original `LICENSE` and all additional notices.
-
-The upstream Kunomax license also includes a notice concerning third-party OAuth credentials. MAX must use its own provider credentials and must not reuse upstream service credentials, OAuth client IDs or private account material.
+MAX's browser adapter is a limited local CDP implementation adapted for this project's single-tool-registry model. The complete upstream Aurotrone source tree is not included.
 
 ## Other dependencies
 
-Both incorporated codebases contain many third-party dependencies. Their package manifests, lockfiles and bundled license/notice files must be retained. Each dependency remains governed by its own license. This file is not a substitute for those dependency notices.
+MAX's current core uses Node.js built-ins and has no vendored dependency tree. Any future external package must be recorded in the package manifest and its required license notices preserved.
 
 ## MAX-authored material
 
-The root `LICENSE` applies only to original MAX-authored code and documentation. It does not change the license of material under `modules/aurotrone/`, `modules/kunomax/` or any other third-party component with its own license.
+The root [LICENSE](LICENSE) applies only to original MAX-authored source, configuration and documentation. It does not supersede the licenses of adapted third-party components listed above.

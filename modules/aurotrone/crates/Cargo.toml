@@ -1,3 +1,0 @@
-[workspace]
-members = ["aurotrone-gateway-client", "aurotrone-node-host"]
-resolver = "2"

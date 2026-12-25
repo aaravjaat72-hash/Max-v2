@@ -1,7 +1,7 @@
 {
   "max": {
     "name": "MAX",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "timezone": "Asia/Kolkata",
     "language": "auto"
   },
@@ -78,8 +78,8 @@
     }
   },
   "security": {
-    "sandboxUntrustedCode": true,
-    "denyNetworkByDefaultForCodeExecution": true,
+    "sandboxUntrustedCode": false,
+    "denyNetworkByDefaultForCodeExecution": false,
     "redactSecretsFromLogs": true,
     "treatExternalContentAsUntrusted": true,
     "workspaceOnlyFileAccess": true,

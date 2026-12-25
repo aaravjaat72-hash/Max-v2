@@ -1,55 +1,19 @@
-# Secrets and local configuration
+# Local credentials and runtime data
 .env
-.env.local
-.env.*.local
-.envrc
-*.pem
-*.key
-*.p12
-*.pfx
-secrets/
-private/
+.env.*
+!.env.example
+.max-data/
 
-# JavaScript / TypeScript
+# Node package/build output
 node_modules/
 .pnpm-store/
-.turbo/
-.nx/
 dist/
-build/
 coverage/
-.next/
-.artifacts/
-*.tsbuildinfo
 
-# Python
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.hypothesis/
-
-# Runtime / local state
-.max/
-.max-data/
-.kunomax/
-.aurotrone/
-logs/
+# Logs and editor/OS files
 *.log
-*.pid
-*.sock
-*.sqlite
-*.sqlite3
-*.db
-
-# OS and editor
+*.tmp
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# Local MAX configuration
-config/max.json

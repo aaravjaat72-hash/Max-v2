@@ -1,1 +1,0 @@
-../../../shared/AurotroneKit/Tests/AurotroneKitTests/GatewayTLSStoreFixture.swift

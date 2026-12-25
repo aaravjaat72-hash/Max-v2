@@ -239,7 +239,7 @@
   });
   $("searchMemory").addEventListener("click", async () => {
     try {
-      const data = await api("/v1/memory?query=" + encodeURIComponent($("memoryQuery").value));
+      const data = await api("/v1/memory?query=" + encodeURIComponent($("memoryQuery").value), { owner: true });
       renderRecords($("memoryResults"), data.records, "id", "content");
     } catch (error) { $("memoryResults").textContent = error.message; }
   });
