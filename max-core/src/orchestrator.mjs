@@ -42,7 +42,7 @@ export class MaxOrchestrator {
       return { status: "busy", taskId: task.taskId, message: "MAX task capacity reached." };
     }
 
-    const routes = resolveModelRoutes(task.kind, this.config.modelRouting);
+    const routes = resolveModelRoutes(task.kind, this.config.modelRouting, task.metadata?.modelRoute);
     if (!routes.length) {
       return {
         status: "route_not_configured", taskId: task.taskId,
