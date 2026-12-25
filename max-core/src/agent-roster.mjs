@@ -1,13 +1,12 @@
 const ROLES = Object.freeze([
-  { id: "planner", label: "Planner", kind: "general", capabilities: ["planning"], allowedEffects: ["read_only"] },
-  { id: "max-hybrid", label: "MAX Hybrid agent", kind: "general", capabilities: ["hybrid-agent", "planning", "memory", "audit"], allowedEffects: ["read_only"] },
-  { id: "researcher", label: "Researcher", kind: "research", capabilities: ["browser", "python-agent", "provider-profiles"], allowedEffects: ["read_only"] },
-  { id: "coder", label: "Software developer", kind: "coding", capabilities: ["toolsets", "terminal-backends", "plugins"], allowedEffects: ["read_only", "reversible_local_write"] },
-  { id: "browser-operator", label: "Browser operator", kind: "research", capabilities: ["browser", "computer-control"], allowedEffects: ["read_only", "reversible_local_write"] },
-  { id: "vision-analyst", label: "Vision analyst", kind: "vision", capabilities: ["computer-control", "provider-profiles"], allowedEffects: ["read_only"] },
-  { id: "voice-operator", label: "Voice operator", kind: "voice", capabilities: ["voice-calling", "speech", "channels"], allowedEffects: ["read_only", "phone_call", "external_message"] },
-  { id: "devops-operator", label: "Server operator", kind: "automation", capabilities: ["terminal-backends", "scheduling", "computer-control"], allowedEffects: ["read_only", "reversible_local_write", "destructive_change", "public_exposure"] },
-  { id: "auditor", label: "Verifier and auditor", kind: "reasoning", capabilities: ["audit", "permissions", "memory"], allowedEffects: ["read_only"] }
+  { id: "planner", label: "Planner", kind: "general", capabilities: ["planning", "memory"], allowedEffects: ["read_only"] },
+  { id: "researcher", label: "Researcher", kind: "research", capabilities: ["browser-cdp", "provider-routing", "memory"], allowedEffects: ["read_only"] },
+  { id: "coder", label: "Software developer", kind: "coding", capabilities: ["workspace-files", "terminal", "skills"], allowedEffects: ["read_only", "reversible_local_write"] },
+  { id: "browser-operator", label: "Browser operator", kind: "research", capabilities: ["browser-cdp", "workspace-files"], allowedEffects: ["read_only", "reversible_local_write"] },
+  { id: "vision-analyst", label: "Vision analyst", kind: "vision", capabilities: ["browser-cdp", "provider-routing"], allowedEffects: ["read_only"] },
+  { id: "voice-operator", label: "Voice operator", kind: "voice", capabilities: ["voice-calling", "speech", "messaging-channels"], allowedEffects: ["read_only", "phone_call", "external_message"] },
+  { id: "devops-operator", label: "Server operator", kind: "automation", capabilities: ["terminal", "scheduling", "audit"], allowedEffects: ["read_only", "reversible_local_write", "destructive_change", "public_exposure"] },
+  { id: "auditor", label: "Verifier and auditor", kind: "reasoning", capabilities: ["audit", "permissions", "curated-memory"], allowedEffects: ["read_only"] }
 ]);
 const ROLE_BY_ID = new Map(ROLES.map((role) => [role.id, role]));
 export function listAgentRoles() {
