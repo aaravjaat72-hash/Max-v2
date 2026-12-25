@@ -11,7 +11,7 @@ There are no separately deployed Kunomax or Aurotrone products required for MAX 
 - **Complete Kunomax source:** Python agent runtime, CLI/TUI, gateway, providers, tool registry, browser and computer-use tools, terminal/execution backends, approvals, persistence, skills, plugins, MCP, bots, cron, speech and tests.
 - **Complete Aurotrone source:** TypeScript/Node.js gateway, agent core, provider and model integrations, channels, plugins/extensions, browser/computer use, memory/context, cron/hooks, voice-call integration, companion applications, tests and build assets.
 - **MAX-owned intelligence:** task planning, dependency-aware execution, multi-agent coordination, model routing, shared memory policy, task ledger/resume, versioned skill proposals/rollback, approvals, autonomy policy, audit and source integrity.
-- **MAX user interface:** one local dashboard for Assistant, Planner, Tasks, Memory, Skills Lab and Capability inventory.
+- **MAX user interface:** one local dashboard for Assistant, Planner, Tasks, Memory, Skills Lab, Agents & Tools and Capability inventory.
 - **One project interface:** one setup, install, doctor, CLI, API, dashboard, config and update/import workflow.
 
 See [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md) for the capability-to-source map and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for integration boundaries.
