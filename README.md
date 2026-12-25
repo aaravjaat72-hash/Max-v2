@@ -39,6 +39,26 @@ The source import preserves committed source code, tests, documentation, manifes
 
 Where both projects implement the same capability, MAX will preserve both original implementations and tests, choose one canonical user-facing route, and use explicit compatibility adapters or fallbacks. No original feature is removed simply because another implementation overlaps it.
 
+## Feature matrix
+
+See [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) for the full source-feature inventory, MAX-owned capabilities, availability checks and deployment requirements.
+
+## MAX CLI
+
+```bash
+node max.mjs setup
+node max.mjs doctor
+node max.mjs install
+node max.mjs capabilities
+node max.mjs plan --plan-json '{"title":"Example","objective":"Run a task","steps":[{"id":"step-1","prompt":"Research a topic"}]}'
+node max.mjs plan-run --plan-json '{"title":"Example","objective":"Run a task","steps":[{"id":"step-1","prompt":"Research a topic"}]}'
+node max.mjs tasks list
+node max.mjs tasks recoverable
+node max.mjs memory search "project preferences"
+node max.mjs aurotrone --help
+node max.mjs kunomax --help
+```
+
 ## MAX capabilities
 
 The MAX-owned layer is being built to provide:
