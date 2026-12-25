@@ -4,7 +4,7 @@ import path from "node:path";
 import { requiresApproval } from "./policy.mjs";
 
 const STATUSES = new Set([
-  "queued", "running", "paused", "approval_required", "completed", "failed", "cancelled"
+  "queued", "running", "paused", "approval_required", "completed", "partial", "failed", "cancelled"
 ]);
 const TRANSITIONS = Object.freeze({
   queued: new Set(["running", "paused", "cancelled"]),
