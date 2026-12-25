@@ -6,9 +6,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 
 const CAPABILITIES = Object.freeze([
   { id: "planning", label: "Dependency-aware task planning", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/planner.mjs"] },
-  { id: "multi-agent", label: "Bounded multi-agent coordination", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/agent-coordinator.mjs"] },
+  { id: "multi-agent", label: "Bounded multi-agent coordination", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/agent-coordinator.mjs", "max-core/src/agent-roster.mjs"] },
+  { id: "specialist-agents", label: "Planner, researcher, coder, browser, vision, voice and DevOps roles", owner: "max", area: "agents", integration: "native", sourcePaths: ["max-core/src/agent-roster.mjs"] },
+  { id: "tool-registry", label: "Validated and approval-aware native tool registry", owner: "max", area: "tools", integration: "native", sourcePaths: ["max-core/src/tool-registry.mjs"] },
   { id: "model-routing", label: "Task-based model routing and transient fallback", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/router.mjs", "max-core/src/orchestrator.mjs"] },
-  { id: "memory", label: "Local memory with provenance and retention", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/memory-store.mjs"] },
+  { id: "memory", label: "Scoped and relevance-ranked memory with provenance and retention", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/memory-store.mjs", "max-core/src/advanced-memory.mjs"] },
   { id: "task-resumption", label: "Persistent task ledger and recovery", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/task-ledger.mjs"] },
   { id: "self-improvement", label: "Versioned skill proposals, validation and rollback", owner: "max", area: "learning", integration: "native", sourcePaths: ["max-core/src/skills-registry.mjs", "max-core/src/autonomy-policy.mjs"] },
   { id: "permissions", label: "Owner approval and autonomy policy", owner: "max", area: "security", integration: "native", sourcePaths: ["max-core/src/policy.mjs", "max-core/src/approval-registry.mjs"] },
