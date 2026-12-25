@@ -161,7 +161,7 @@ function runProcess(spec, { timeoutMs, env = process.env } = {}) {
       if (code !== 0) {
         const detail = err || out || `Process exited with code ${code ?? signal ?? "unknown"}.`;
         const error = new Error(redact(detail.slice(-4_000)));
-        error.retryable = true;
+        error.retryable = isRetryableModuleFailure(detail);
         finish(error);
         return;
       }
