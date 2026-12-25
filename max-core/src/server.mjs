@@ -131,6 +131,7 @@ async function main() {
     allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
     retentionDays: config.memory?.retentionDays ?? 365,
   });
+  const advancedMemory = createAdvancedMemory({ store: memory });
   const orchestrator = new MaxOrchestrator({ config, modules, approvals, audit, memory: advancedMemory });
   const coordinator = new MaxAgentCoordinator({
     orchestrator,
@@ -146,7 +147,6 @@ async function main() {
     rootPath: path.join(ROOT, ".max-data", "skills-registry"),
     config
   });
-  const advancedMemory = createAdvancedMemory({ store: memory });
   const toolRegistry = new MaxToolRegistry({
     approvals,
     audit,
