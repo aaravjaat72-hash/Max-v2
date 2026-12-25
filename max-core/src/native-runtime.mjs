@@ -25,8 +25,8 @@ function modelId(route) {
   return provider ? `${provider}/${model}` : model;
 }
 
-export function buildNativeCommand({ engine, module: moduleName, task, route, config = {} }) {
-  const selectedModule = moduleName ?? engine;
+export function buildNativeCommand({ module, task, route, config = {} }) {
+  const selectedModule = module;
   const prompt = String(task?.prompt ?? "").trim();
   if (!prompt) throw new TypeError("Task prompt is required.");
   const model = modelId(route);
@@ -197,8 +197,8 @@ function parseStructuredOutput(text) {
   return null;
 }
 
-export async function executeNativeModule({ engine, task, route, config, options = {} }) {
-  const spec = buildNativeCommand({ engine, task, route, config });
+export async function executeNativeModule({ module, task, route, config, options = {} }) {
+  const spec = buildNativeCommand({ module, task, route, config });
   const result = await runProcess(spec, {
     timeoutMs: options.timeoutMs ?? spec.timeoutMs,
     env: {
@@ -213,7 +213,7 @@ export async function executeNativeModule({ engine, task, route, config, options
     : result.output;
 
   return {
-    engine,
+    module,
     output,
     structured,
     exitCode: result.exitCode,
@@ -262,10 +262,10 @@ export async function inspectNativeModules(config = {}) {
 }
 
 export function createIntegratedModuleMap(config) {
-  const engines = new Map();
+  const modules = new Map();
   for (const name of ["aurotrone", "kunomax"]) {
     if (config.modules?.[name]?.enabled === false) continue;
-    engines.set(name, {
+    modules.set(name, {
       name,
       async health() {
         const [state] = (await inspectNativeModules({
@@ -274,12 +274,9 @@ export function createIntegratedModuleMap(config) {
         return state;
       },
       execute(task, route, options = {}) {
-        return executeNativeModule({ engine: name, task, route, config, options });
+        return executeNativeModule({ module: name, task, route, config, options });
       },
     });
   }
-  return engines;
+  return modules;
 }
-
-// Backward-compatible export for early MAX v2 prototype callers.
-export const createNativeEngineMap = createIntegratedModuleMap;
