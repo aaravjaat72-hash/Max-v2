@@ -84,6 +84,7 @@
     $("crumb").textContent = "MAX WORKSPACE / " + view.toUpperCase();
     if (view === "tasks") loadTasks();
     if (view === "skills") loadSkills();
+    if (view === "agents") loadAgentTools();
   };
   const renderTaskRecords = (container, tasks) => {
     if (!tasks?.length) { container.innerHTML = '<div class="empty">Nothing to show yet.</div>'; return; }
@@ -129,6 +130,21 @@
   const loadSkills = async () => {
     const data = await api("/v1/skills/proposals?limit=100");
     renderRecords($("skillsList"), data.proposals, "name", "status");
+  };
+  const loadAgentTools = async () => {
+    const [agents, tools] = await Promise.all([api("/v1/agents"), api("/v1/tools")]);
+    $("agentRoster").innerHTML = agents.agents.map((agent) => `
+      <article class="record"><div class="record-top"><strong>${escapeHtml(agent.label)}</strong><span class="status">${escapeHtml(agent.id)}</span></div>
+      <p>Task type: ${escapeHtml(agent.kind)}<br>Capabilities: ${escapeHtml(agent.capabilities.join(", "))}<br>Allowed actions: ${escapeHtml(agent.allowedEffects.join(", "))}</p></article>`).join("");
+    $("toolInventory").innerHTML = tools.tools.map((tool) => `
+      <article class="record"><div class="record-top"><strong>${escapeHtml(tool.id)}</strong><button class="button ghost small" data-run-tool="${escapeHtml(tool.id)}">Run</button></div>
+      <p>${escapeHtml(tool.description)}<br><small class="muted">${escapeHtml(tool.effect)} · ${escapeHtml(tool.timeoutMs)} ms limit</small></p></article>`).join("");
+    if (!tools.tools.length) $("toolInventory").innerHTML = '<div class="empty">No tools are registered.</div>';
+  };
+  const runRegisteredTool = async (id) => {
+    const result = await api("/v1/tools/" + encodeURIComponent(id), { method: "POST", body: { input: {} } });
+    $("toolResult").hidden = false;
+    $("toolResult").textContent = pretty(result);
   };
 
   $("connectForm").addEventListener("submit", async (event) => {
@@ -222,6 +238,16 @@
     } catch (error) { $("skillResult").textContent = error.message; }
   });
   $("loadSkills").addEventListener("click", () => loadSkills().catch((error) => showToast(error.message)));
+  $("loadAgents").addEventListener("click", () => loadAgentTools().catch((error) => showToast(error.message)));
+  $("loadTools").addEventListener("click", () => loadAgentTools().catch((error) => showToast(error.message)));
+  $("toolInventory").addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-run-tool]");
+    if (!button) return;
+    button.disabled = true;
+    try { await runRegisteredTool(button.dataset.runTool); }
+    catch (error) { $("toolResult").hidden = false; $("toolResult").textContent = error.message; }
+    finally { button.disabled = false; }
+  });
   fetch("/health").then((response) => response.json()).then((data) => {
     if (data.ok) showToast("MAX local runtime is reachable. Connect with your token.");
   }).catch(() => {});
