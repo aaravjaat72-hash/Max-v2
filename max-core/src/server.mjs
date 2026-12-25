@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ApprovalRegistry } from "./approval-registry.mjs";
 import { createAuditLogger } from "./audit.mjs";
-import { createIntegratedModuleMap, inspectNativeModules } from "./native-runtime.mjs";
+import { registerNativeTools } from "./native-tools.mjs";
 import { MaxOrchestrator } from "./orchestrator.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { MaxAgentCoordinator } from "./agent-coordinator.mjs";
@@ -121,18 +121,44 @@ async function main() {
   }
 
   const config = await loadConfig();
-  const modules = createIntegratedModuleMap(config);
   const approvals = new ApprovalRegistry();
   const audit = createAuditLogger(
     process.env.MAX_AUDIT_PATH ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH) : path.join(ROOT, ".max-data", "audit.jsonl"),
   );
   const memory = createMemoryStore({
     filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
+    memoryDir: path.join(ROOT, ".max-data", "memories"),
     allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
     retentionDays: config.memory?.retentionDays ?? 365,
+    memoryCharLimit: config.memory?.memoryCharLimit ?? 2200,
+    userCharLimit: config.memory?.userCharLimit ?? 1375
   });
   const advancedMemory = createAdvancedMemory({ store: memory });
-  const orchestrator = new MaxOrchestrator({ config, modules, approvals, audit, memory: advancedMemory });
+  await memory.load();
+  const toolRegistry = new MaxToolRegistry({
+    approvals,
+    audit,
+    maxConcurrent: config.tools?.maxConcurrent ?? 4,
+    defaultTimeoutMs: config.tools?.defaultTimeoutMs ?? 30_000
+  });
+  await registerNativeTools({ registry: toolRegistry, config, root: ROOT, memory: advancedMemory, audit });
+  toolRegistry.register({
+    id: "max.capabilities.list",
+    description: "List the selected and MAX-native capabilities of this universal agent.",
+    effect: "read_only",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+    handler: async () => inspectCapabilities()
+  });
+  toolRegistry.register({
+    id: "max.agents.list",
+    description: "List MAX's internal specialist roles and capability permissions.",
+    effect: "read_only",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+    handler: async () => listAgentRoles()
+  });
+  const orchestrator = new MaxOrchestrator({
+    config, approvals, audit, memory: advancedMemory, toolRegistry
+  });
   const coordinator = new MaxAgentCoordinator({
     orchestrator,
     maxChildAgents: config.budgets?.maxChildAgents ?? 4,
@@ -146,37 +172,6 @@ async function main() {
   const skills = new SkillsRegistry({
     rootPath: path.join(ROOT, ".max-data", "skills-registry"),
     config
-  });
-  const toolRegistry = new MaxToolRegistry({
-    approvals,
-    audit,
-    maxConcurrent: config.tools?.maxConcurrent ?? 4,
-    defaultTimeoutMs: config.tools?.defaultTimeoutMs ?? 30_000
-  });
-  toolRegistry.register({
-    id: "max.capabilities.list",
-    description: "List incorporated MAX, Aurotrone and Kunomax capabilities.",
-    effect: "read_only",
-    handler: async () => inspectCapabilities()
-  });
-  toolRegistry.register({
-    id: "max.agents.list",
-    description: "List MAX specialist roles and capability permissions.",
-    effect: "read_only",
-    handler: async () => listAgentRoles()
-  });
-  toolRegistry.register({
-    id: "max.modules.health",
-    description: "Inspect the status of the two local source modules.",
-    effect: "read_only",
-    handler: async () => inspectNativeModules(config)
-  });
-  toolRegistry.register({
-    id: "max.memory.recall",
-    description: "Recall scoped MAX memory with relevance ordering.",
-    effect: "read_only",
-    validate: (input) => input && typeof input === "object" && !Array.isArray(input),
-    handler: async (input) => advancedMemory.recall(input)
   });
 
   const server = http.createServer(async (request, response) => {
@@ -210,8 +205,17 @@ async function main() {
         if (!authorized(request, apiToken)) {
           return sendJson(response, 401, { error: "Unauthorized." });
         }
-        const modules = await inspectNativeModules(config);
-        return sendJson(response, 200, { modules });
+        return sendJson(response, 200, {
+          modules: [{
+            name: "max",
+            enabled: true,
+            sourcePresent: true,
+            manifestPresent: true,
+            dependencyReady: true,
+            root: ".",
+            mode: "universal-agent"
+          }]
+        });
       }
 
       if (request.method === "GET" && url.pathname === "/v1/agents") {
@@ -248,7 +252,7 @@ async function main() {
         }
         return sendJson(response, 200, {
           capabilities: await inspectCapabilities(),
-          owners: ["max", "aurotrone", "kunomax"]
+          owners: ["max"]
         });
       }
 
@@ -547,7 +551,7 @@ async function main() {
   console.log(
     `MAX v${config.max?.version ?? "2.0.0"} local API listening on http://${config.runtime.host}:${config.runtime.port}`,
   );
-  console.log("Both source modules are managed locally inside this MAX repository.");
+  console.log("One MAX agent runtime is active. Selected capabilities are implemented once in the universal codebase.");
 
   const shutdown = () => {
     server.close(() => process.exit(0));
