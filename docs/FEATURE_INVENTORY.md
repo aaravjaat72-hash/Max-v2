@@ -65,18 +65,18 @@ The extension directory also contains many individual provider and channel integ
 | Discussed requirement | MAX implementation | Current exposure |
 |---|---|---|
 | Single parent repository | Root MAX CLI, setup and supervisor; both full source trees in one repo | Implemented |
-| Multi-agent coordination | `max-core/src/agent-coordinator.mjs` | CLI/API parallel and plan execution |
+| Multi-agent coordination | `max-core/src/agent-coordinator.mjs`, `agent-roster.mjs` | Planner, researcher, coder, browser, vision, voice, DevOps and auditor roles; scoped task assignment |
 | Planning intelligence | `max-core/src/planner.mjs` | Plan validation and execution; autonomous natural-language plan generation is not yet claimed |
 | Model routing | `max-core/src/router.mjs` | Task-kind routes and bounded read-only fallback |
-| Advanced memory | `max-core/src/memory-store.mjs` | Local persistent store, provenance, search, export/delete and task context |
+| Advanced memory | `max-core/src/memory-store.mjs`, `advanced-memory.mjs` | User/project/session/episodic/procedural scopes, provenance, relevance ordering, context builder, search/export/delete |
 | Task resumption | `max-core/src/task-ledger.mjs` | Durable task states, recoverable listing and owner-gated resume |
 | Self-improving skills | `max-core/src/skills-registry.mjs` | Proposals, validation, version promotion and rollback |
 | Autonomy and approvals | `max-core/src/autonomy-policy.mjs`, `approval-registry.mjs`, `policy.mjs` | Owner gates for protected actions |
-| Audit | `max-core/src/audit.mjs` | Local audit records for MAX-level actions |
+| Audit | `max-core/src/audit.mjs` | Local audit records for tasks, plans, tools, memory and protected actions |\n| Tool registry | `max-core/src/tool-registry.mjs` | Namespaced tools, input validation, bounded concurrency/timeouts, approval gates and audit events |
 | Capability discovery | `max-core/src/capability-catalog.mjs` | Dashboard, CLI and API inventory |
 | Local native source integration | `max-core/src/native-runtime.mjs` | MAX-controlled local process adapters to preserved native entrypoints |
-| Authenticated API | `max-core/src/server.mjs` | Loopback-only routes for tasks, plans, skills, memory and approvals |
-| Single user interface | `max-ui/` | Local dashboard for assistant, planner, tasks, memory, skills and capabilities |
+| Authenticated API | `max-core/src/server.mjs` | Loopback-only routes for tasks, plans, skills, memory, approvals, specialist roles, capability readiness and MAX tools |
+| Single user interface | `max-ui/` | Local dashboard for assistant, planner, tasks, memory, skills, capabilities, specialist roster and MAX tools |
 | Install/start/doctor | `max.mjs`, `package.json` | One MAX-managed entrypoint |
 | Source integrity | `scripts/import-sources.sh`, `scripts/check-source-lock.mjs` | Path-count and destination-tree checks |
 
