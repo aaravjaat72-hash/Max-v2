@@ -363,6 +363,10 @@ async function memoryCommand(args) {
   const positional = [];
   for (let index = 0; index < rest.length; index += 1) {
     const item = rest[index];
+    if (item === "--share-with-models") {
+      options.shareWithModels = true;
+      continue;
+    }
     if (["--type", "--source", "--project", "--sensitivity", "--text", "--query", "--id", "--limit", "--tags"].includes(item)) {
       const value = rest[index + 1];
       if (!value || value.startsWith("--")) throw new Error("Missing value for " + item + ".");
@@ -389,6 +393,7 @@ async function memoryCommand(args) {
       source: options.source ?? "owner_cli",
       project: options.project ?? "",
       sensitivity: options.sensitivity ?? "normal",
+      shareWithModels: options.shareWithModels === true,
       tags: options.tags ? options.tags.split(",").map((tag) => tag.trim()).filter(Boolean) : [],
     });
     await audit({ event: "memory_recorded", status: "stored" });
@@ -433,11 +438,17 @@ async function parallelCommand(args) {
   const auditPath = process.env.MAX_AUDIT_PATH
     ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH)
     : path.join(ROOT, '.max-data', 'audit.jsonl');
+  const memory = createMemoryStore({
+    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
+    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
+    retentionDays: config.memory?.retentionDays ?? 365,
+  });
   const orchestrator = new MaxOrchestrator({
     config,
     engines: createNativeEngineMap(config),
     approvals: new ApprovalRegistry(),
     audit: createAuditLogger(auditPath),
+    memory,
   });
   const coordinator = new MaxAgentCoordinator({
     orchestrator,
