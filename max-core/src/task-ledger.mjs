@@ -70,6 +70,7 @@ export class TaskLedger {
       effect: safeText(task.effect ?? "read_only", 64),
       prompt: safeText(task.prompt, 8_000),
       target: safeText(task.target ?? "", 512),
+      executionMode: safeText(task.metadata?.executionMode ?? "auto", 32),
       approvalRequired: requiresApproval(String(task.effect ?? "read_only")),
       status: "queued",
       createdAt: this.now(),
