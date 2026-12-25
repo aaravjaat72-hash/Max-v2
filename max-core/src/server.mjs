@@ -467,7 +467,8 @@ async function main() {
             effect: resumed.effect,
             prompt: resumed.prompt,
             target: resumed.target,
-            approvalId: resumed.approvalId
+            approvalId: resumed.approvalId,
+            metadata: { executionMode: resumed.executionMode ?? "auto" }
           });
           const ledgerStatus = result.status === "completed"
             ? "completed"
