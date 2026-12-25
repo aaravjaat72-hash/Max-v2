@@ -56,6 +56,7 @@ function normalizeRecord(input, { allowSensitiveFacts }) {
     content,
     source,
     sensitivity,
+    shareWithModels: sensitivity === "normal" && input.shareWithModels === true,
     tags,
     project: typeof input.project === "string" ? input.project.trim().slice(0, 160) : "",
     sessionId: typeof input.sessionId === "string" ? input.sessionId.trim().slice(0, 160) : "",
@@ -114,7 +115,7 @@ export function createMemoryStore({
       return record;
     },
 
-    async search({ query = "", type, project, limit = 20 } = {}) {
+    async search({ query = "", type, project, shareWithModelsOnly = false, limit = 20 } = {}) {
       const normalizedQuery = String(query).trim().toLowerCase();
       if (normalizedQuery.length > 1_000) throw new RangeError("Memory query exceeds 1000 characters.");
       const safeLimit = Math.max(1, Math.min(100, Number(limit) || 20));
@@ -129,6 +130,8 @@ export function createMemoryStore({
           if (Number.isFinite(created) && created < cutoff) return null;
           if (type && record.type !== type) return null;
           if (project && record.project !== project) return null;
+          if (shareWithModelsOnly && record.shareWithModels !== true) return null;
+          if (shareWithModelsOnly && record.sensitivity !== "normal") return null;
           const haystack = [
             record.content,
             record.type,
