@@ -25,7 +25,7 @@ Counts are imported tracked files and symlinks after excluding private dotenv fi
 | Gateway, sessions and channels | `src/gateway/`, `src/sessions/`, `src/channels/` |
 | CLI, runtime and command system | `aurotrone.mjs`, `src/cli/`, `src/commands/`, `src/runtime.ts` |
 | Model/provider integrations | `src/provider-runtime/`, `src/model-catalog/`, `packages/ai/`, `extensions/*provider*/` |
-| Browser and computer control | `src/browser/`, `src/agents/`, `extensions/browser/`, `extensions/cua-computer/` |
+| Browser and computer control | `src/agents/`, `extensions/browser/`, `extensions/cua-computer/` |
 | Voice and telephony | `src/talk/`, `src/realtime-transcription/`, `extensions/voice-call/` |
 | Memory and context engines | `src/memory/`, `src/context-engine/`, `extensions/active-memory/`, `extensions/memory-core/` |
 | Skills and plugins | `src/skills/`, `extensions/`, `packages/plugin-sdk/` |
@@ -68,11 +68,12 @@ The extension directory also contains many individual provider and channel integ
 | Multi-agent coordination | `max-core/src/agent-coordinator.mjs`, `agent-roster.mjs` | Planner, researcher, coder, browser, vision, voice, DevOps and auditor roles; scoped task assignment |
 | Planning intelligence | `max-core/src/planner.mjs` | Plan validation and execution; autonomous natural-language plan generation is not yet claimed |
 | Model routing | `max-core/src/router.mjs` | Task-kind routes and bounded read-only fallback |
-| Advanced memory | `max-core/src/memory-store.mjs`, `advanced-memory.mjs` | User/project/session/episodic/procedural scopes, provenance, relevance ordering, context builder, search/export/delete |
+| Advanced memory | `max-core/src/memory-store.mjs`, `advanced-memory.mjs` | User/project/session/episodic/procedural scopes, provenance, lexical relevance + freshness ordering, untrusted context builder, search/export/delete |
 | Task resumption | `max-core/src/task-ledger.mjs` | Durable task states, recoverable listing and owner-gated resume |
 | Self-improving skills | `max-core/src/skills-registry.mjs` | Proposals, validation, version promotion and rollback |
 | Autonomy and approvals | `max-core/src/autonomy-policy.mjs`, `approval-registry.mjs`, `policy.mjs` | Owner gates for protected actions |
-| Audit | `max-core/src/audit.mjs` | Local audit records for tasks, plans, tools, memory and protected actions |\n| Tool registry | `max-core/src/tool-registry.mjs` | Namespaced tools, input validation, bounded concurrency/timeouts, approval gates and audit events |
+| Audit | `max-core/src/audit.mjs` | Local audit records for tasks, plans, tools, memory and protected actions |
+| Tool registry | `max-core/src/tool-registry.mjs` | Namespaced built-in handlers, input validation, bounded concurrency/timeouts, approval gates and audit events; generated code is not auto-executed |
 | Capability discovery | `max-core/src/capability-catalog.mjs` | Dashboard, CLI and API inventory |
 | Local native source integration | `max-core/src/native-runtime.mjs` | MAX-controlled local process adapters to preserved native entrypoints |
 | Authenticated API | `max-core/src/server.mjs` | Loopback-only routes for tasks, plans, skills, memory, approvals, specialist roles, capability readiness and MAX tools |
@@ -88,6 +89,6 @@ Some upstream capabilities are already accessible via the root MAX CLI's native 
 
 ## Verification boundary
 
-The MAX CI workflow checks MAX JavaScript syntax, dashboard script syntax, config JSON, locked source-path counts/tree hashes and MAX core unit tests. Full upstream builds and end-to-end tests must still be run with their language runtimes, optional system packages, provider configuration and platform-specific dependencies.
+The MAX CI workflow checks MAX JavaScript and shell syntax, dashboard script syntax, config JSON, locked source-path counts/tree hashes, MAX core unit tests, local server startup, dashboard delivery and authenticated local API smoke tests. Full upstream builds and end-to-end tests must still be run with their language runtimes, optional system packages, provider configuration and platform-specific dependencies.
 
 Live browser/computer operations, calls, messaging channels, mobile companion apps and model-provider sessions are not claimed as tested by source presence or MAX core CI alone.
