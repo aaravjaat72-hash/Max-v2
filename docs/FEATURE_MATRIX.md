@@ -1,49 +1,35 @@
 # MAX v2 feature matrix
 
-MAX is one repository and one user-facing project. The complete upstream codebases live directly inside `modules/aurotrone/` and `modules/kunomax/`; MAX-specific orchestration and policy live in `max-core/`.
+This file is a concise entry point. The authoritative, path-by-path source and MAX capability inventory is [FEATURE_INVENTORY.md](FEATURE_INVENTORY.md).
 
-## Incorporated upstream projects
+## One final repository
 
-| Capability family | Included source location | MAX access surface |
+| Component | Included in MAX | How it is used |
 |---|---|---|
-| Aurotrone CLI, gateway, sessions and channels | `modules/aurotrone/` | `node max.mjs aurotrone ...`, gateway command and module adapter |
-| Aurotrone extensions and providers | `modules/aurotrone/extensions/` | Native Aurotrone extension/CLI lifecycle |
-| Browser automation | `modules/aurotrone/extensions/browser/` | Native Aurotrone browser extension and CLI |
-| Computer/device control | `modules/aurotrone/extensions/cua-computer/`, device extensions | Native Aurotrone extension runtime |
-| Voice-call providers | `modules/aurotrone/extensions/voice-call/` | Native voice-call extension; provider credentials and reachable callback endpoints are deployment requirements |
-| Aurotrone memory, plugins and SDK | `modules/aurotrone/extensions/`, `packages/`, `src/` | Native extension and package APIs |
-| Kunomax Python agent and tools | `modules/kunomax/agent/`, `tools/`, `run_agent.py` | `node max.mjs kunomax ...` and local Python module adapter |
-| Kunomax memory and persistence | `modules/kunomax/persistence/`, state and session modules | Native Kunomax runtime |
-| Kunomax provider profiles | `modules/kunomax/providers/` | Native provider configuration and MAX model routes |
-| Kunomax skills and toolsets | `modules/kunomax/skills/`, `toolsets.py`, `tools/` | Native Kunomax skills/toolsets |
-| Terminal, Docker and remote execution backends | `modules/kunomax/terminal_backends/` | Native Kunomax execution configuration |
-| Speech and transcription | `modules/kunomax/speech/` | Native Kunomax speech providers |
+| Complete Aurotrone source tree | `modules/aurotrone/` | Native TypeScript/Node.js CLI, extensions and packages, managed by MAX |
+| Complete Kunomax source tree | `modules/kunomax/` | Native Python/Node.js CLI, tools and backends, managed by MAX |
+| MAX intelligence layer | `max-core/` | Planning, routing, specialist agents, memory, ledger, approvals, audit, skills and tool registry |
+| MAX dashboard | `max-ui/` | One local user interface |
+| Setup and supervisor | `max.mjs`, `package.json` | One setup, install, doctor, CLI and server |
+| Provenance and license notices | `UPSTREAMS.lock.json`, `THIRD_PARTY_NOTICES.md` | Source commit/tree verification and required upstream attribution |
 
-The imported folders retain upstream manifests, lockfiles, tests, assets, applications, docs, workflows and license notices. The import workflow compares every committed path and fails on unhandled Git submodules rather than silently skipping them.
+## MAX-owned features
 
-## MAX-owned capabilities
+| Feature | Status |
+|---|---|
+| Unified local runtime and authenticated dashboard | Implemented; local API smoke-tested |
+| Multi-agent coordinator and specialist roster | Implemented; bounded parallel execution and role/effect checks |
+| Dependency-aware task planning | Implemented; plan validation and execution APIs |
+| Model routing | Implemented; requires configured provider/model routes |
+| Scoped advanced memory | Implemented; lexical relevance/freshness ranking and untrusted context builder |
+| Durable task history and recovery | Implemented; owner-gated resume |
+| Skill proposal/version/rollback lifecycle | Implemented; validation and owner gates |
+| Built-in tool registry | Implemented; validated native handlers, timeouts, concurrency and approvals |
+| Source feature readiness inventory | Implemented; checks the registered source paths exist |
+| Browser/computer, telephony, channels, coding and server backends | Complete upstream source included; native integrations still require local dependencies, permissions and provider setup |
 
-| Feature | MAX implementation | Current integration |
-|---|---|---|
-| Unified CLI and setup | `max.mjs`, `package.json` | Available |
-| Local module lifecycle and dispatch | `native-runtime.mjs` | Local Node/Python child processes, no remote bridge required |
-| Task planning and dependency ordering | `planner.mjs` | Available through `plan`, `plan-run` and API |
-| Bounded parallel agents | `agent-coordinator.mjs` | Available through `parallel` and API |
-| Model routing and transient fallback | `router.mjs`, `orchestrator.mjs` | Available when routes are configured |
-| Local memory with provenance/retention | `memory-store.mjs` | Available through CLI/API |
-| Task ledger and resumable checkpoints | `task-ledger.mjs` | Available through API and task listing |
-| Owner approvals and action policy | `approval-registry.mjs`, `policy.mjs`, `autonomy-policy.mjs` | Available; external effects remain approval-gated |
-| Versioned skill proposals and rollback | `skills-registry.mjs` | Available; low-risk auto-promotion requires passing checks |
-| Capability inventory/readiness | `capability-catalog.mjs` | Available through CLI/API |
-| Audit events | `audit.mjs` | Available |
+## Verification boundaries
 
-## Planned or deployment-dependent work
+Git tree hashes and tracked-path counts verify that the imported source snapshots match their locked upstream trees. MAX CI verifies syntax, configuration, source integrity, MAX unit tests, local server startup and authenticated dashboard/API smoke flows.
 
-- A single visual MAX interface and unified configuration editor.
-- Full shared semantic/hybrid memory across both upstream stores.
-- A sandboxed generated-tool execution system with resource limits and rollback.
-- Deeper per-capability adapters so browser, desktop, coding, server and voice actions can be invoked through MAX-specific contracts rather than native pass-through commands.
-- Voice calling requires an eligible external telephony provider, credentials, and public callback/webhook reachability; source code alone cannot provision a phone number or provider account.
-- Live browser/computer operations and server administration require the relevant local permissions, drivers, credentials and installed dependencies.
-
-MAX must not silently train/fine-tune models, alter protected system/security configuration, or execute external/destructive side effects without explicit owner approval.
+This does not prove every upstream project builds on every platform or that live provider calls, voice telephony, browser sessions, computer control and remote server actions work without their required credentials and system dependencies. See [FEATURE_INVENTORY.md](FEATURE_INVENTORY.md) for the detailed breakdown.
