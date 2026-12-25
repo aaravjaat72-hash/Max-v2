@@ -3,9 +3,10 @@ import { normalizeTask, requiresApproval } from "./policy.mjs";
 import { resolveModelRoutes } from "./router.mjs";
 
 export class MaxOrchestrator {
-  constructor({ config, modules, engines, approvals, audit, memory = null }) {
+  constructor({ config, modules, approvals, audit, memory = null }) {
+    if (!(modules instanceof Map)) throw new TypeError("MAX orchestrator requires an incorporated module map.");
     this.config = config;
-    this.modules = modules ?? engines; // legacy constructor alias for existing MAX v2 callers.
+    this.modules = modules;
     this.approvals = approvals;
     this.audit = audit ?? (async () => {});
     this.memory = memory;
@@ -71,7 +72,6 @@ export class MaxOrchestrator {
     } catch (error) {
       return { status: "invalid_task", error: error.message };
     }
-
     task.taskId ||= randomUUID();
 
     if (requiresApproval(task.effect)) {
@@ -138,17 +138,17 @@ export class MaxOrchestrator {
 
       for (let index = 0; index < attempts.length; index += 1) {
         const route = attempts[index];
-        const module = this.modules.get(route.module);
-        const moduleConfig = this.config.modules?.[route.engine];
-        lastEngine = route.engine;
+        const moduleRunner = this.modules.get(route.module);
+        const moduleConfig = this.config.modules?.[route.module];
+        lastModule = route.module;
         lastRoute = route;
 
-        if (!module || moduleConfig?.enabled === false) {
-          lastError = new Error(`MAX module is disabled or unavailable: ${route.engine}.`);
+        if (!moduleRunner || moduleConfig?.enabled === false) {
+          lastError = new Error(`MAX module is disabled or unavailable: ${route.module}.`);
           await this.#audit({
-            event: "route_unavailable",
+            event: "module_unavailable",
             taskId: task.taskId,
-            engine: route.engine,
+            module: route.module,
             provider: route.provider,
             model: route.model,
             effect: task.effect,
@@ -162,7 +162,7 @@ export class MaxOrchestrator {
           const fallbackAudited = await this.#audit({
             event: "model_route_fallback",
             taskId: task.taskId,
-            engine: route.engine,
+            module: route.module,
             provider: route.provider,
             model: route.model,
             effect: task.effect,
@@ -181,7 +181,7 @@ export class MaxOrchestrator {
         attemptsUsed += 1;
         try {
           const taskWithMemory = await this.#withMemoryContext(task);
-          const result = await module.execute(
+          const result = await moduleRunner.execute(
             {
               ...taskWithMemory,
               metadata: { ...taskWithMemory.metadata, maxTaskId: task.taskId },
@@ -193,7 +193,7 @@ export class MaxOrchestrator {
           const auditRecorded = await this.#audit({
             event: "task_completed",
             taskId: task.taskId,
-            engine: route.engine,
+            module: route.module,
             provider: route.provider,
             model: route.model,
             effect: task.effect,
@@ -201,11 +201,10 @@ export class MaxOrchestrator {
             durationMs,
             attempt: index + 1,
           });
-
           return {
             status: "completed",
             taskId: task.taskId,
-            engine: route.engine,
+            module: route.module,
             route: { provider: route.provider, model: route.model },
             durationMs,
             attempt: index + 1,
@@ -217,7 +216,7 @@ export class MaxOrchestrator {
           await this.#audit({
             event: "task_attempt_failed",
             taskId: task.taskId,
-            engine: route.engine,
+            module: route.module,
             provider: route.provider,
             model: route.model,
             effect: task.effect,
@@ -233,7 +232,7 @@ export class MaxOrchestrator {
       await this.#audit({
         event: "task_failed",
         taskId: task.taskId,
-        engine: lastEngine,
+        module: lastModule,
         provider: lastRoute?.provider,
         model: lastRoute?.model,
         effect: task.effect,
@@ -244,7 +243,7 @@ export class MaxOrchestrator {
       return {
         status: "module_error",
         taskId: task.taskId,
-        module: lastEngine,
+        module: lastModule,
         attempts: attemptsUsed,
         message: lastError?.message || "No enabled local module could run the selected route.",
       };
