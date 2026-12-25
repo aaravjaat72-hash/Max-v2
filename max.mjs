@@ -548,7 +548,7 @@ async function skillsCommand(args) {
   if (action === "promote") {
     const proposalId = getValue("--id");
     const checks = parseJsonFlag(rest, "--checks-json");
-    if (!proposalId) throw new Error("Usage: node max.mjs skills promote --id <proposal-id> --checks-json '{\\"passed\\":true,\\"checks\\":[{\\"name\\":\\"tests\\",\\"status\\":\\"passed\\"}]}'");
+    if (!proposalId) throw new Error("Usage: node max.mjs skills promote --id <proposal-id> --checks-json <JSON>");
     const proposal = await registry.promote({ proposalId, validation: checks, ownerAuthorized: true });
     console.log(JSON.stringify({ proposal }, null, 2));
     return;
