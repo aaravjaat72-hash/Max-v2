@@ -333,11 +333,17 @@ async function chat(args) {
   const auditPath = process.env.MAX_AUDIT_PATH
     ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH)
     : path.join(ROOT, ".max-data", "audit.jsonl");
+  const memory = createMemoryStore({
+    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
+    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
+    retentionDays: config.memory?.retentionDays ?? 365,
+  });
   const orchestrator = new MaxOrchestrator({
     config,
     engines: createNativeEngineMap(config),
     approvals: new ApprovalRegistry(),
     audit: createAuditLogger(auditPath),
+    memory,
   });
   const result = await orchestrator.execute({
     kind: options.kind,
