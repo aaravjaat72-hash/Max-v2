@@ -2,9 +2,11 @@
 
 ## Product rule
 
-MAX is one product in one repository. The Aurotrone and Kunomax codebases are incorporated as internal source modules. They are not external services, separately deployed products, or independently managed agents that MAX merely calls over remote HTTP.
+MAX is one complete AI agent and product in one repository—not a thin manager shell. Aurotrone and Kunomax are both incorporated as complete, independently capable native agents. MAX owns its own intelligence, planning, memory, specialist roles, tool policy, task lifecycle and user experience, and can combine both agents' capabilities in a single Hybrid execution path.
 
-The goal is to make the capabilities of both projects available through one MAX identity, one setup flow, one configuration surface, one task/session model, one permissions policy and one release process.
+They are not external services or separately deployed products. They remain first-class internal engines so their original agent loops, tools, skills, plugins, providers, channels and native applications continue to work. MAX adds the unified layer on top without replacing either agent with a passive backend.
+
+The goal is one MAX identity, one setup flow, one configuration surface, one task/session model, one permissions policy and one release process.
 
 ## Incorporated source modules
 
@@ -55,6 +57,14 @@ Both codebases contain agent loops, tool dispatch, providers, memory, browser co
 - Use adapters rather than importing private internals across language boundaries.
 - Keep alternate implementations available where they add compatibility or fallback value.
 - Never silently bypass either module's existing authentication, permission or safety checks.
+
+## MAX Hybrid agent execution
+
+For read-only tasks, MAX can run both native agents independently in parallel, passing each the same bounded task context and its own provider/model route. Their reports are treated as untrusted data. A configured synthesis agent then compares the findings, resolves supported contradictions, identifies uncertainty and produces the single user-facing response.
+
+The route is explicit and contains one Aurotrone engine, one Kunomax engine and a synthesis route. Hybrid results preserve each engine's status. If one engine or the synthesis step fails, MAX returns a partial result with the failure identified; it never labels an incomplete run as fully successful.
+
+Hybrid does not duplicate side effects. File writes, external messages, phone calls, purchases, publishing, credential changes and destructive operations use a single native execution route and the existing approval policy. MAX also keeps direct Aurotrone-only and Kunomax-only modes for native workflows and debugging.
 
 ## Unified task contract
 
