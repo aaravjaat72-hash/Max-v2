@@ -22,6 +22,12 @@ const CONFIG_PATH = path.resolve(
   process.env.MAX_CONFIG_PATH || (existsSync(DEFAULT_CONFIG) ? DEFAULT_CONFIG : EXAMPLE_CONFIG),
 );
 const MAX_BODY_BYTES = 1_000_000;
+const UI_ASSETS = new Map([
+  ["/", { file: "index.html", type: "text/html; charset=utf-8" }],
+  ["/index.html", { file: "index.html", type: "text/html; charset=utf-8" }],
+  ["/app.js", { file: "app.js", type: "text/javascript; charset=utf-8" }],
+  ["/styles.css", { file: "styles.css", type: "text/css; charset=utf-8" }]
+]);
 
 function safeTokenEqual(expected, supplied) {
   if (typeof expected !== "string" || typeof supplied !== "string") return false;
@@ -141,6 +147,20 @@ async function main() {
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? "/", "http://127.0.0.1");
+
+      if (request.method === "GET" && UI_ASSETS.has(url.pathname)) {
+        const asset = UI_ASSETS.get(url.pathname);
+        const content = await readFile(path.join(ROOT, "max-ui", asset.file));
+        response.writeHead(200, {
+          "content-type": asset.type,
+          "content-length": content.length,
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
+        });
+        return response.end(content);
+      }
 
       if (request.method === "GET" && url.pathname === "/health") {
         return sendJson(response, 200, {
