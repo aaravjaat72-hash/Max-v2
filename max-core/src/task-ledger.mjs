@@ -8,7 +8,7 @@ const STATUSES = new Set([
 ]);
 const TRANSITIONS = Object.freeze({
   queued: new Set(["running", "paused", "cancelled"]),
-  running: new Set(["completed", "failed", "paused", "approval_required", "cancelled"]),
+  running: new Set(["completed", "partial", "failed", "paused", "approval_required", "cancelled"]),
   paused: new Set(["queued", "cancelled"]),
   approval_required: new Set(["queued", "cancelled"]),
   failed: new Set(["queued", "cancelled"]),
