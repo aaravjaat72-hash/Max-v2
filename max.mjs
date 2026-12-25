@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ApprovalRegistry } from "./max-core/src/approval-registry.mjs";
 import { createAuditLogger } from "./max-core/src/audit.mjs";
-import { createNativeEngineMap, inspectNativeModules } from "./max-core/src/native-runtime.mjs";
+import { createIntegratedModuleMap, inspectNativeModules } from "./max-core/src/native-runtime.mjs";
 import { createMemoryStore } from "./max-core/src/memory-store.mjs";
 import { MaxOrchestrator } from "./max-core/src/orchestrator.mjs";
 import { MaxAgentCoordinator } from "./max-core/src/agent-coordinator.mjs";
@@ -340,7 +340,7 @@ async function chat(args) {
   });
   const orchestrator = new MaxOrchestrator({
     config,
-    engines: createNativeEngineMap(config),
+    modules: createIntegratedModuleMap(config),
     approvals: new ApprovalRegistry(),
     audit: createAuditLogger(auditPath),
     memory,
@@ -445,7 +445,7 @@ async function parallelCommand(args) {
   });
   const orchestrator = new MaxOrchestrator({
     config,
-    engines: createNativeEngineMap(config),
+    engines: createIntegratedModuleMap(config),
     approvals: new ApprovalRegistry(),
     audit: createAuditLogger(auditPath),
     memory,
