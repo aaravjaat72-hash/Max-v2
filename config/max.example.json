@@ -65,7 +65,12 @@
     "store": "local",
     "retentionDays": 365,
     "allowSensitiveFacts": false,
-    "requireProvenance": true
+    "requireProvenance": true,
+    "context": {
+      "enabled": true,
+      "maxRecords": 5,
+      "maxChars": 5000
+    }
   },
   "security": {
     "sandboxUntrustedCode": true,
