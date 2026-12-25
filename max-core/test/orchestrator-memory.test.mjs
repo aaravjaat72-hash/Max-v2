@@ -32,7 +32,7 @@ test("MAX adds only explicitly shared memory as labelled untrusted context", asy
       memory: { enabled: true, context: { enabled: true, maxRecords: 5, maxChars: 2_000 } },
       modules: { aurotrone: { enabled: true } },
       modelRouting: {
-        routes: { general: [{ engine: "aurotrone", provider: "test", model: "model-a" }] },
+        routes: { general: [{ module: "aurotrone", provider: "test", model: "model-a" }] },
       },
     },
     modules: new Map([["aurotrone", module]]),
@@ -74,7 +74,7 @@ test("MAX does not read memory for model context when memory context is disabled
       memory: { enabled: true, context: { enabled: false } },
       modules: { aurotrone: { enabled: true } },
       modelRouting: {
-        routes: { general: [{ engine: "aurotrone", provider: "test", model: "model-a" }] },
+        routes: { general: [{ module: "aurotrone", provider: "test", model: "model-a" }] },
       },
     },
     modules: new Map([["aurotrone", module]]),
