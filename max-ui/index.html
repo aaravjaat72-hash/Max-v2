@@ -68,6 +68,12 @@
             <label>Task type<select id="taskKind"><option>general</option><option>reasoning</option><option>coding</option><option>research</option><option>vision</option><option>voice</option><option>automation</option></select></label>
             <label>Action level<select id="taskEffect"><option value="read_only">Read only</option><option value="reversible_local_write">Local file changes</option><option value="external_message">External message</option><option value="phone_call">Phone call</option><option value="publish">Publish content</option><option value="destructive_change">Destructive change</option></select></label>
           </div>
+          <label>Execution mode<select id="taskExecutionMode">
+            <option value="hybrid" selected>MAX Hybrid — Kunomax + Aurotrone</option>
+            <option value="auto">Auto route</option>
+            <option value="aurotrone">Aurotrone only</option>
+            <option value="kunomax">Kunomax only</option>
+          </select><small class="muted">Hybrid runs both agents independently, then MAX synthesizes one response. Hybrid is read-only.</small></label>
           <label>Target / recipient <span class="muted">(required for external actions)</span><input id="taskTarget" placeholder="Workspace, recipient or target identifier"></label>
           <div class="form-footer"><span class="muted">External, destructive and account-changing actions require owner approval.</span><button class="button primary" type="submit">Run task <span>→</span></button></div>
           <div id="taskResult" class="result-box" hidden></div>
