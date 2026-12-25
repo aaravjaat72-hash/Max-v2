@@ -89,7 +89,7 @@ export function buildNativeCommand({ engine, task, route, config = {} }) {
 
     return {
       command: moduleConfig.pythonCommand ?? "python",
-      args: [path.join(moduleRoot, ...pythonArgs)],
+      args: pythonArgs,
       cwd: workspace,
       moduleRoot,
       timeoutMs: runtime.taskTimeoutMs ?? 900_000,
@@ -160,7 +160,7 @@ function runProcess(spec, { timeoutMs, env = process.env } = {}) {
       finish(null, { output: out, stderr: err, exitCode: code });
     });
 
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGTERM");
       forceKillTimer = setTimeout(() => child.kill("SIGKILL"), 5_000);
