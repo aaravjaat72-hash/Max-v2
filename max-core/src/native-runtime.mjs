@@ -150,7 +150,7 @@ function runProcess(spec, { timeoutMs, env = process.env } = {}) {
       const err = redact(Buffer.concat(stderr).toString("utf8").trim());
       if (timedOut) {
         const error = new Error("MAX module timed out after " + Math.round(timeout / 1000) + " seconds.");
-        error.retryable = true;
+        error.retryable = /\b429\b|rate.?limit|temporar|timeout|timed out|econnreset|econnrefused|enotfound|network|\b5\d\d\b/i.test(detail);
         finish(error);
         return;
       }
