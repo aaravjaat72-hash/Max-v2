@@ -10,6 +10,8 @@
   "packageManager": "pnpm@12.15.0",
   "scripts": {
     "import:engines": "bash scripts/import-engines.sh",
-    "check:source-lock": "node scripts/check-source-lock.mjs"
+    "check:source-lock": "node scripts/check-source-lock.mjs",
+    "start": "node max-core/src/server.mjs",
+    "test": "node --test max-core/test/*.test.mjs"
   }
 }
