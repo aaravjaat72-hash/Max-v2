@@ -1,12 +1,6 @@
 name: Import MAX source modules
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/import-engines.yml"
-      - "scripts/import-sources.sh"
-      - "UPSTREAMS.lock.json"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +12,6 @@ concurrency:
 
 jobs:
   import-source-modules:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -32,7 +25,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Import all committed source files into MAX modules
+      - name: Import and verify every committed source path
         run: bash scripts/import-sources.sh
 
       - name: Check GitHub single-file size limit
@@ -53,20 +46,7 @@ jobs:
             echo "No source changes to commit."
             exit 0
           fi
-          git commit -m "Integrate Aurotrone and Kunomax source modules"
+          git commit -m "Integrate complete Aurotrone and Kunomax source snapshots"
           git fetch origin main
-          if ! git rebase origin/main; then
-            conflicts="$(git diff --name-only --diff-filter=U)"
-            if [[ "$conflicts" == "UPSTREAMS.lock.json" ]]; then
-              # The importer has just regenerated this lock for the exact snapshots
-              # now staged in modules/. Keep that generated lock during the rebase.
-              git checkout --theirs UPSTREAMS.lock.json
-              git add UPSTREAMS.lock.json
-              GIT_EDITOR=true git rebase --continue
-            else
-              git rebase --abort
-              echo "Unexpected source-module conflict while rebasing MAX import."
-              exit 1
-            fi
-          fi
+          git rebase origin/main
           git push origin HEAD:main
