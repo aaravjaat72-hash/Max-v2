@@ -45,7 +45,7 @@ function normalizeRecord(input, { allowSensitiveFacts }) {
   }
   const metadata = normalizeMetadata(input.metadata);
   const searchable = content + " " + JSON.stringify(metadata);
-  const credentialPattern = /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|auth[_-]?token)\\s*[:=]\\s*[^\\s,;]{8,}|\\bsk-[A-Za-z0-9_-]{20,}\\b|\\bgh[pousr]_[A-Za-z0-9]{20,}\\b|\\bxox[baprs]-[A-Za-z0-9-]{20,}\\b/i;
+  const credentialPattern = /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|auth[_-]?token)\s*[:=]\s*[^\s,;]{8,}|\bsk-[A-Za-z0-9_-]{20,}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b|\bxox[baprs]-[A-Za-z0-9-]{20,}\b/i;
   if (credentialPattern.test(searchable)) {
     throw new Error("Credential-like content cannot be stored in MAX memory.");
   }
