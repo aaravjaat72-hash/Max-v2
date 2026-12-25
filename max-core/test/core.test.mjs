@@ -68,7 +68,7 @@ test("orchestrator blocks an external action until approval is supplied", async 
   };
   const orchestrator = new MaxOrchestrator({
     config,
-    engines: new Map([["aurotrone", fakeEngine]]),
+    modules: new Map([["aurotrone", fakeEngine]]),
     approvals,
   });
 
