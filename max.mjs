@@ -17,7 +17,7 @@ import { createMemoryStore } from "./max-core/src/memory-store.mjs";
 import { MaxOrchestrator } from "./max-core/src/orchestrator.mjs";
 import { MaxAgentCoordinator } from "./max-core/src/agent-coordinator.mjs";
 import { resolveModelRoute } from "./max-core/src/router.mjs";
-import { listCapabilities } from "./max-core/src/capability-catalog.mjs";
+import { inspectCapabilities } from "./max-core/src/capability-catalog.mjs";
 import { createPlan, executePlan } from "./max-core/src/planner.mjs";
 import { SkillsRegistry } from "./max-core/src/skills-registry.mjs";
 import { TaskLedger } from "./max-core/src/task-ledger.mjs";
@@ -470,10 +470,10 @@ function parseJsonFlag(args, flag) {
   catch { throw new Error(flag + " must contain valid JSON."); }
 }
 
-async function capabilitiesCommand(args) {
+async async function capabilitiesCommand(args) {
   const ownerIndex = args.indexOf("--owner");
   const owner = ownerIndex >= 0 ? args[ownerIndex + 1] : undefined;
-  console.log(JSON.stringify(listCapabilities({ owner }), null, 2));
+  console.log(JSON.stringify(await inspectCapabilities({ owner }), null, 2));
 }
 
 async function planCommand(args, shouldExecute = false) {
