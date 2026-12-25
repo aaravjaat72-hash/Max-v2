@@ -260,7 +260,7 @@ export async function inspectNativeModules(config = {}) {
   return result;
 }
 
-export function createNativeEngineMap(config) {
+export function createIntegratedModuleMap(config) {
   const engines = new Map();
   for (const name of ["aurotrone", "kunomax"]) {
     if (config.modules?.[name]?.enabled === false) continue;
@@ -279,3 +279,6 @@ export function createNativeEngineMap(config) {
   }
   return engines;
 }
+
+// Backward-compatible export for early MAX v2 prototype callers.
+export const createNativeEngineMap = createIntegratedModuleMap;
