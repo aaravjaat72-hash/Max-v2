@@ -188,7 +188,11 @@
       };
       const data = await api("/v1/tasks", { method: "POST", body });
       result.textContent = pretty(data);
-      showToast(data.status === "approval_required" ? "Task needs owner approval." : "Task execution finished.");
+      showToast(data.status === "approval_required"
+        ? "Task needs owner approval."
+        : data.status === "partial"
+          ? "MAX Hybrid returned a partial result. Review both engine statuses."
+          : "Task execution finished.");
       await refreshAll();
     } catch (error) { result.textContent = error.message; }
   });
