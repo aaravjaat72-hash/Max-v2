@@ -47,3 +47,31 @@ The source import is the foundation, not proof that the hybrid runtime is alread
 ## Licensing
 
 The root `LICENSE` applies to MAX-authored code and project documentation only. Imported engine files remain under their respective upstream licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the license files inside each engine directory.
+
+## MAX control plane (initial implementation)
+
+The MAX-owned API is dependency-free and runs on Node.js 26.1+:
+
+```bash
+cp config/max.example.json config/max.json
+export MAX_API_TOKEN="$(openssl rand -hex 32)"
+export MAX_OWNER_TOKEN="$(openssl rand -hex 32)"
+pnpm start
+```
+
+The API binds to localhost only. Keep the API token and owner token separate.
+The owner token is required to issue one-use approval receipts; neither token
+belongs in a prompt or a committed file.
+
+- `GET /health` — local health check.
+- `GET /v1/engines` — engine bridge status (API token required).
+- `POST /v1/tasks` — submit a task (API token required).
+- `POST /v1/approvals` — issue an exact-action approval receipt (owner token required).
+
+Run the core tests with `pnpm test`.
+
+**Integration status:** the control-plane API, task validation, model-route
+selection and approval gate are implemented. The engine directories and
+versioned engine bridge services must be imported/configured before MAX can
+execute real engine tasks. Empty model routes in the example configuration
+are intentional; configure provider/model choices and bridge endpoints locally.
