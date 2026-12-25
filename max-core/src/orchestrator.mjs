@@ -3,9 +3,9 @@ import { normalizeTask, requiresApproval } from "./policy.mjs";
 import { resolveModelRoutes } from "./router.mjs";
 
 export class MaxOrchestrator {
-  constructor({ config, engines, approvals, audit, memory = null }) {
+  constructor({ config, modules, engines, approvals, audit, memory = null }) {
     this.config = config;
-    this.engines = engines;
+    this.modules = modules ?? engines; // engines is retained only for early prototype compatibility.
     this.approvals = approvals;
     this.audit = audit ?? (async () => {});
     this.memory = memory;
@@ -138,7 +138,7 @@ export class MaxOrchestrator {
 
       for (let index = 0; index < attempts.length; index += 1) {
         const route = attempts[index];
-        const module = this.engines.get(route.engine);
+        const module = this.modules.get(route.engine);
         const moduleConfig = this.config.modules?.[route.engine];
         lastEngine = route.engine;
         lastRoute = route;
