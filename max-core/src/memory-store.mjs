@@ -43,6 +43,12 @@ function normalizeRecord(input, { allowSensitiveFacts }) {
   if (sensitivity === "sensitive" && !allowSensitiveFacts) {
     throw new Error("Sensitive memory is disabled by MAX policy.");
   }
+  const metadata = normalizeMetadata(input.metadata);
+  const searchable = content + " " + JSON.stringify(metadata);
+  const credentialPattern = /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|auth[_-]?token)\\s*[:=]\\s*[^\\s,;]{8,}|\\bsk-[A-Za-z0-9_-]{20,}\\b|\\bgh[pousr]_[A-Za-z0-9]{20,}\\b|\\bxox[baprs]-[A-Za-z0-9-]{20,}\\b/i;
+  if (credentialPattern.test(searchable)) {
+    throw new Error("Credential-like content cannot be stored in MAX memory.");
+  }
 
   return {
     id: randomUUID(),
@@ -53,7 +59,7 @@ function normalizeRecord(input, { allowSensitiveFacts }) {
     tags,
     project: typeof input.project === "string" ? input.project.trim().slice(0, 160) : "",
     sessionId: typeof input.sessionId === "string" ? input.sessionId.trim().slice(0, 160) : "",
-    metadata: normalizeMetadata(input.metadata),
+    metadata,
     createdAt: new Date().toISOString(),
   };
 }
