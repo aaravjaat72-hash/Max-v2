@@ -20,13 +20,12 @@ const CAPABILITIES = Object.freeze([
   { id: "terminal", label: "Allowlisted shell-free developer command runner", area: "development", integration: "native", sourcePaths: ["max-core/src/tools/terminal/runner.mjs"] },
   { id: "browser-cdp", label: "Local Chrome/Chromium control through DevTools Protocol", area: "computer-use", integration: "native", sourcePaths: ["max-core/src/tools/browser/cdp.mjs", "max-core/src/tools/browser/tools.mjs"] },
   { id: "web-research", label: "Read-only public-web search and bounded page extraction with private-network protections", area: "research", integration: "native", sourcePaths: ["max-core/src/tools/web/research.mjs"] },
-  { id: "scheduled-automation", label: "Persistent timezone-aware cron schedules for read-only agent tasks", area: "automation", integration: "native", sourcePaths: ["max-core/src/automation/scheduler.mjs"] },
   { id: "dashboard", label: "Local authenticated MAX dashboard", area: "interface", integration: "native", sourcePaths: ["max-ui/index.html", "max-ui/app.js", "max-ui/styles.css"] },
   { id: "api", label: "Authenticated loopback API", area: "interface", integration: "native", sourcePaths: ["max-core/src/api/server.mjs"] },
   { id: "voice-calling", label: "Voice and telephony adapters", area: "communications", integration: "planned", sourcePaths: ["max-core/src/voice/telephony.mjs"] },
   { id: "messaging-channels", label: "Messaging channels and gateway adapters", area: "communications", integration: "planned", sourcePaths: ["max-core/src/channels/gateway.mjs"] },
   { id: "speech", label: "Speech transcription and text-to-speech adapters", area: "communications", integration: "planned", sourcePaths: ["max-core/src/voice/speech.mjs"] },
-  { id: "scheduling", label: "Cron-based scheduled task execution", area: "automation", integration: "planned", sourcePaths: ["max-core/src/automation/scheduler.mjs"] }
+  { id: "scheduling", label: "Persistent timezone-aware cron schedules for read-only agent tasks", area: "automation", integration: "native", sourcePaths: ["max-core/src/automation/scheduler.mjs"] }
 ]);
 
 export function listCapabilities({ area } = {}) {
