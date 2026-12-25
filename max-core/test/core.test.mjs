@@ -19,11 +19,11 @@ test("external side effects require explicit approval", () => {
 test("model router selects task-specific route before fallback", () => {
   const route = resolveModelRoute("coding", {
     routes: {
-      coding: [{ engine: "kunomax", provider: "openai", model: "coding-model" }],
-      fallback: [{ engine: "aurotrone", provider: "openai", model: "default-model" }],
+      coding: [{ module: "kunomax", provider: "openai", model: "coding-model" }],
+      fallback: [{ module: "aurotrone", provider: "openai", model: "default-model" }],
     },
   });
-  assert.equal(route.engine, "kunomax");
+  assert.equal(route.module, "kunomax");
   assert.equal(route.model, "coding-model");
 });
 
@@ -62,7 +62,7 @@ test("orchestrator blocks an external action until approval is supplied", async 
     runtime: { maxConcurrentTasks: 1, maxRetries: 0, taskTimeoutMs: 1000 },
     modelRouting: {
       routes: {
-        general: [{ engine: "aurotrone", provider: "test", model: "test-model" }],
+        general: [{ module: "aurotrone", provider: "test", model: "test-model" }],
       },
     },
   };
@@ -108,11 +108,11 @@ test("orchestrator fails closed when the pre-dispatch audit write fails", async 
       runtime: { maxConcurrentTasks: 1, maxRetries: 0, taskTimeoutMs: 1000 },
       modelRouting: {
         routes: {
-          general: [{ engine: "aurotrone", provider: "test", model: "test-model" }],
+          general: [{ module: "aurotrone", provider: "test", model: "test-model" }],
         },
       },
     },
-    engines: new Map([["aurotrone", fakeEngine]]),
+    modules: new Map([["aurotrone", fakeEngine]]),
     approvals: new ApprovalRegistry(),
     audit: async () => { throw new Error("disk unavailable"); },
   });
