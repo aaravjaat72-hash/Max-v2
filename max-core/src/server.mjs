@@ -413,7 +413,7 @@ async function main() {
             prompt: resumed.prompt,
             target: resumed.target,
             approvalId: resumed.approvalId,
-            metadata: { executionMode: resumed.executionMode ?? "auto" }
+            metadata: resumed.metadata ?? {}
           });
           const ledgerStatus = result.status === "completed"
             ? "completed"
