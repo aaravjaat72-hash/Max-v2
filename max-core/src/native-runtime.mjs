@@ -30,7 +30,7 @@ export function buildNativeCommand({ engine, task, route, config = {} }) {
   if (!prompt) throw new TypeError("Task prompt is required.");
   const model = modelId(route);
   const runtime = config.runtime ?? {};
-  const workspace = path.resolve(runtime.workspaceRoot ?? ROOT);
+  const workspace = path.resolve(ROOT, runtime.workspaceRoot ?? ".");
 
   if (engine === "aurotrone") {
     const moduleRoot = MODULE_ROOTS.aurotrone;
@@ -58,7 +58,7 @@ export function buildNativeCommand({ engine, task, route, config = {} }) {
     const moduleConfig = config.modules?.kunomax ?? {};
     const maxTurns = Math.max(1, Math.min(200, Number(moduleConfig.maxTurns ?? 20)));
     const pythonArgs = [
-      "run_agent.py",
+      path.join(moduleRoot, "run_agent.py"),
       "--query",
       prompt,
       "--model",
@@ -114,12 +114,15 @@ function runProcess(spec, { timeoutMs, env = process.env } = {}) {
     let outputBytes = 0;
     let settled = false;
     let timedOut = false;
+    let timer;
+    let forceKillTimer;
     const timeout = Math.max(1_000, Math.min(3_600_000, timeoutMs ?? spec.timeoutMs ?? 900_000));
 
     const finish = (error, result) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(forceKillTimer);
       if (error) reject(error);
       else resolve(result);
     };
@@ -160,8 +163,8 @@ function runProcess(spec, { timeoutMs, env = process.env } = {}) {
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGTERM");
-      const forceKill = setTimeout(() => child.kill("SIGKILL"), 5_000);
-      forceKill.unref();
+      forceKillTimer = setTimeout(() => child.kill("SIGKILL"), 5_000);
+      forceKillTimer.unref();
     }, timeout);
     timer.unref();
   });
@@ -185,10 +188,10 @@ function parseStructuredOutput(text) {
   return null;
 }
 
-export async function executeNativeModule({ engine, task, route, config }) {
+export async function executeNativeModule({ engine, task, route, config, options = {} }) {
   const spec = buildNativeCommand({ engine, task, route, config });
   const result = await runProcess(spec, {
-    timeoutMs: spec.timeoutMs,
+    timeoutMs: options.timeoutMs ?? spec.timeoutMs,
     env: {
       ...process.env,
       MAX_TASK_ID: String(task.taskId ?? ""),
