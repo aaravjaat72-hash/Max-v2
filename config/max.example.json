@@ -58,7 +58,9 @@
     "maxToolCalls": 80,
     "maxAgentDepth": 3,
     "maxChildAgents": 4,
-    "maxExecutionSeconds": 900
+    "maxExecutionSeconds": 900,
+    "maxPlanSteps": 16,
+    "maxLedgerEntries": 5000
   },
   "memory": {
     "enabled": true,
@@ -77,5 +79,24 @@
     "denyNetworkByDefaultForCodeExecution": true,
     "redactSecretsFromLogs": true,
     "treatExternalContentAsUntrusted": true
+  },
+  "autonomy": {
+    "mode": "autonomous",
+    "approvalsAlwaysRequired": [
+      "external_message",
+      "phone_call",
+      "purchase",
+      "publish",
+      "destructive_change",
+      "credential_change",
+      "public_exposure"
+    ],
+    "ownerApprovalRequiredForProtectedChanges": true
+  },
+  "selfImprovement": {
+    "enabled": true,
+    "autoPromoteLowRisk": true,
+    "requirePassingValidation": true,
+    "maxSkillContentBytes": 60000
   }
 }
