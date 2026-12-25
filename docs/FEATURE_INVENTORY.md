@@ -8,6 +8,8 @@ This inventory separates three facts:
 
 The full upstream source trees are preserved under `modules/aurotrone/` and `modules/kunomax/`. Their original manifests, tests, assets and internal project structure are retained.
 
+MAX is a complete agent of its own. Its Hybrid mode composes the two native agents' work into one response for read-only tasks; MAX also retains direct single-engine routes for actions that must not be duplicated.
+
 ## Complete upstream source trees
 
 | Source project | Incorporated path | Locked upstream commit | Imported path count |
@@ -66,6 +68,7 @@ The extension directory also contains many individual provider and channel integ
 |---|---|---|
 | Single parent repository | Root MAX CLI, setup and supervisor; both full source trees in one repo | Implemented |
 | Multi-agent coordination | `max-core/src/agent-coordinator.mjs`, `agent-roster.mjs` | Planner, researcher, coder, browser, vision, voice, DevOps and auditor roles; scoped task assignment |
+| Native dual-agent hybrid execution | `max-core/src/hybrid-engine.mjs`, `router.mjs`, `orchestrator.mjs` | Runs both complete agents on the same read-only request and synthesizes one MAX answer; explicitly reports partial failure |
 | Planning intelligence | `max-core/src/planner.mjs` | Plan validation and execution; autonomous natural-language plan generation is not yet claimed |
 | Model routing | `max-core/src/router.mjs` | Task-kind routes and bounded read-only fallback |
 | Advanced memory | `max-core/src/memory-store.mjs`, `advanced-memory.mjs` | User/project/session/episodic/procedural scopes, provenance, lexical relevance + freshness ordering, untrusted context builder, search/export/delete |
