@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,8 +31,10 @@ try {
 
   for (const [name, requiredPaths] of Object.entries(REQUIRED)) {
     const entry = lock.sources[name];
-    if (!entry.commit || !/^[a-f0-9]{40}$/i.test(entry.commit)) {
-      throw new Error("Invalid upstream commit SHA for " + name);
+    for (const field of ["commit", "source_tree", "destination_tree"]) {
+      if (!/^[a-f0-9]{40}$/i.test(String(entry[field] ?? ""))) {
+        throw new Error("Invalid " + field + " SHA for " + name);
+      }
     }
     if (!entry.path || !entry.repository) throw new Error("Incomplete upstream record for " + name);
 
@@ -45,10 +48,19 @@ try {
     }
 
     const actualCount = await walkCount(moduleRoot);
-    if (Number.isInteger(entry.tracked_paths) && entry.tracked_paths !== actualCount) {
+    if (!Number.isInteger(entry.tracked_paths) || entry.tracked_paths !== actualCount) {
       throw new Error(name + " imported path count mismatch: lock says " + entry.tracked_paths + ", found " + actualCount);
     }
-    console.log(name + ": required source paths present; " + actualCount + " files/symlinks counted.");
+
+    const actualTree = execFileSync("git", ["rev-parse", "HEAD:" + entry.path], {
+      cwd: root,
+      encoding: "utf8"
+    }).trim();
+    if (actualTree.toLowerCase() !== entry.destination_tree.toLowerCase()) {
+      throw new Error(name + " destination tree mismatch: lock says " + entry.destination_tree + ", Git contains " + actualTree);
+    }
+
+    console.log(name + ": required paths, " + actualCount + " tracked paths and destination tree verified.");
   }
 
   console.log("MAX source integrity checks passed for both complete incorporated projects.");
