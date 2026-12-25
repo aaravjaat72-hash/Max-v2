@@ -327,10 +327,11 @@ function routeForChat(config, options) {
     return hybrid;
   }
 
-  const preferredModule = options.module;
-  const existing = (preferredModule
-    ? configured.find((item) => item?.module === preferredModule)
-    : configured.find((item) => item?.module !== "hybrid")) ?? resolveModelRoute(options.kind, config.modelRouting);
+  const preferredModule = options.module === "auto" ? undefined : options.module;
+  const existing = (!preferredModule
+    ? configured.find((item) => item?.module === "hybrid") ?? configured.find((item) => item?.module !== "hybrid")
+    : configured.find((item) => item?.module === preferredModule)) ?? resolveModelRoute(options.kind, config.modelRouting);
+  if (!preferredModule && existing?.module === "hybrid") return existing;
   const model = options.model ?? existing?.model;
   const module = preferredModule ?? existing?.module ?? "aurotrone";
   if (!model) {
