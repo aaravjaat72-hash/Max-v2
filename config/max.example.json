@@ -41,7 +41,8 @@
       "voice": [],
       "automation": [],
       "fallback": []
-    }
+    },
+    "maxFallbackAttempts": 2
   },
   "approvals": {
     "requireForExternalMessages": true,
