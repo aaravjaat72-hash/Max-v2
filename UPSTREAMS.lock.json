@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-25T08:23:17Z",
+  "generated_at": "2026-12-25T08:41:00Z",
   "sources": {
     "kunomax": {
       "repository": "https://github.com/aaravjaat72-hash/kunomax.git",
       "branch": "main",
       "commit": "5b6a99a7e61dd29825a061f889f1d213870b3c74",
-      "path": "engines/kunomax"
+      "path": "modules/kunomax"
     },
     "aurotrone": {
       "repository": "https://github.com/aaravjaat72-hash/V2-auro.git",
       "branch": "main",
       "commit": "e54e373e5d374a04a87e9c744180c794ad3aaf7d",
-      "path": "engines/aurotrone"
+      "path": "modules/aurotrone"
     }
   }
 }
