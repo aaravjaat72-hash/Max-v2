@@ -224,7 +224,7 @@ async function main() {
         return sendJson(response, 200, { tools: toolRegistry.list() });
       }
 
-      const toolMatch = url.pathname.match(/^\\/v1\\/tools\\/([^/]+)$/);
+      const toolMatch = url.pathname.match(/^\/v1\/tools\/([^/]+)$/);
       if (request.method === "POST" && toolMatch) {
         if (!authorized(request, apiToken)) return sendJson(response, 401, { error: "Unauthorized." });
         const body = await readJsonBody(request);
