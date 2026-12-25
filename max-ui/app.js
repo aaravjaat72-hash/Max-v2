@@ -181,18 +181,20 @@
     event.preventDefault();
     const result = $("taskResult"); result.hidden = false; result.textContent = "Running task…";
     try {
+      const provider = $("taskProvider").value.trim();
+      const model = $("taskModel").value.trim();
       const body = {
         kind: $("taskKind").value, effect: $("taskEffect").value,
         prompt: $("taskPrompt").value.trim(), target: $("taskTarget").value.trim(),
-        metadata: { executionMode: $("taskExecutionMode").value }
+        metadata: provider && model ? { modelRoute: { provider, model } } : {}
       };
       const data = await api("/v1/tasks", { method: "POST", body });
       result.textContent = pretty(data);
       showToast(data.status === "approval_required"
         ? "Task needs owner approval."
-        : data.status === "partial"
-          ? "MAX Hybrid returned a partial result. Review both engine statuses."
-          : "Task execution finished.");
+        : data.status === "completed"
+          ? "MAX finished the task."
+          : "MAX task ended with status: " + data.status);
       await refreshAll();
     } catch (error) { result.textContent = error.message; }
   });
