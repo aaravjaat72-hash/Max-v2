@@ -138,7 +138,7 @@ async function main() {
         });
       }
 
-      if (request.method === "GET" && ["/v1/modules", "/v1/engines"].includes(url.pathname)) {
+      if (request.method === "GET" && ["/v1/modules"].includes(url.pathname)) {
         if (!authorized(request, apiToken)) {
           return sendJson(response, 401, { error: "Unauthorized." });
         }
