@@ -6,13 +6,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ApprovalRegistry } from "./approval-registry.mjs";
 import { createAuditLogger } from "./audit.mjs";
-import { HttpEngineClient } from "./engine-client.mjs";
+import { createNativeEngineMap, inspectNativeModules } from "./native-runtime.mjs";
 import { MaxOrchestrator } from "./orchestrator.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DEFAULT_CONFIG = path.join(ROOT, "config", "max.json");
 const EXAMPLE_CONFIG = path.join(ROOT, "config", "max.example.json");
-const CONFIG_PATH = path.resolve(process.env.MAX_CONFIG_PATH || (existsSync(DEFAULT_CONFIG) ? DEFAULT_CONFIG : EXAMPLE_CONFIG));
+const CONFIG_PATH = path.resolve(
+  process.env.MAX_CONFIG_PATH || (existsSync(DEFAULT_CONFIG) ? DEFAULT_CONFIG : EXAMPLE_CONFIG),
+);
 const MAX_BODY_BYTES = 1_000_000;
 
 function safeTokenEqual(expected, supplied) {
@@ -42,7 +44,6 @@ async function readJsonBody(request) {
   if (!contentType.startsWith("application/json")) {
     throw Object.assign(new Error("Content-Type must be application/json."), { statusCode: 415 });
   }
-
   const chunks = [];
   let total = 0;
   for await (const chunk of request) {
@@ -52,7 +53,6 @@ async function readJsonBody(request) {
     }
     chunks.push(chunk);
   }
-
   try {
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
@@ -73,8 +73,9 @@ function mapTaskStatus(status) {
     case "busy": return 429;
     case "invalid_task": return 400;
     case "route_not_configured":
-    case "engine_not_configured":\n    case "audit_unavailable": return 503;
-    case "engine_error": return 502;
+    case "module_not_configured":
+    case "audit_unavailable": return 503;
+    case "module_error": return 502;
     default: return 500;
   }
 }
@@ -95,37 +96,14 @@ async function main() {
   const apiToken = process.env.MAX_API_TOKEN;
   const ownerToken = process.env.MAX_OWNER_TOKEN;
   if (!apiToken || apiToken.length < 32) {
-    throw new Error("Set MAX_API_TOKEN to a random secret of at least 32 characters.");
+    throw new Error("Set MAX_API_TOKEN in the root .env file. Run node max.mjs setup first.");
   }
   if (!ownerToken || ownerToken.length < 32) {
-    throw new Error("Set MAX_OWNER_TOKEN to a separate random secret of at least 32 characters.");
+    throw new Error("Set MAX_OWNER_TOKEN in the root .env file. Run node max.mjs setup first.");
   }
 
   const config = await loadConfig();
-  const engines = new Map();
-  const engineStates = new Map();
-
-  for (const [name, engineConfig] of Object.entries(config.engines ?? {})) {
-    const bridge = engineConfig.bridge ?? {};
-    const baseUrl = bridge.baseUrl;
-    const token = bridge.tokenEnv ? process.env[bridge.tokenEnv] : undefined;
-
-    if (engineConfig.enabled && typeof baseUrl === "string" && baseUrl.length > 0) {
-      const client = new HttpEngineClient({
-        name,
-        baseUrl,
-        token,
-        healthPath: bridge.healthPath ?? "/health",
-        executePath: bridge.executePath ?? "/v1/tasks/execute",
-        timeoutMs: config.runtime.requestTimeoutMs ?? 120_000,
-      });
-      engines.set(name, client);
-      engineStates.set(name, { configured: true, client });
-    } else {
-      engineStates.set(name, { configured: false, client: null });
-    }
-  }
-
+  const engines = createNativeEngineMap(config);
   const approvals = new ApprovalRegistry();
   const audit = createAuditLogger(
     process.env.MAX_AUDIT_PATH || path.join(ROOT, ".max-data", "audit.jsonl"),
@@ -140,21 +118,17 @@ async function main() {
         return sendJson(response, 200, {
           ok: true,
           service: "MAX",
+          mode: "unified-local-runtime",
           version: config.max?.version ?? "2.0.0",
         });
       }
 
-      if (request.method === "GET" && url.pathname === "/v1/engines") {
+      if (request.method === "GET" && ["/v1/modules", "/v1/engines"].includes(url.pathname)) {
         if (!authorized(request, apiToken)) {
           return sendJson(response, 401, { error: "Unauthorized." });
         }
-        const states = await Promise.all(
-          [...engineStates.entries()].map(async ([name, state]) => {
-            if (!state.client) return { name, configured: false, healthy: false };
-            return state.client.health();
-          }),
-        );
-        return sendJson(response, 200, { engines: states });
+        const modules = await inspectNativeModules(config);
+        return sendJson(response, 200, { modules });
       }
 
       if (request.method === "POST" && url.pathname === "/v1/approvals") {
@@ -203,9 +177,10 @@ async function main() {
     server.listen(config.runtime.port, config.runtime.host, resolve);
   });
 
-  console.log(`MAX v${config.max?.version ?? "2.0.0"} control plane listening on http://${config.runtime.host}:${config.runtime.port}`);
-  console.log(`Configuration: ${CONFIG_PATH}`);
-  console.log("Engine bridges are disabled until their local adapter endpoints are configured.");
+  console.log(
+    `MAX v${config.max?.version ?? "2.0.0"} local API listening on http://${config.runtime.host}:${config.runtime.port}`,
+  );
+  console.log("Both source modules are managed locally inside this MAX repository.");
 
   const shutdown = () => {
     server.close(() => process.exit(0));
