@@ -17,7 +17,7 @@
     "aurotrone": {
       "enabled": true,
       "root": "./modules/aurotrone",
-      "nodeCommand": "node"
+      "nodeCommand": null
     },
     "kunomax": {
       "enabled": true,
