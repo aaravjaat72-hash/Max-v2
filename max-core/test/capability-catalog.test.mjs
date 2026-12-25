@@ -5,7 +5,7 @@ import { capabilityOwners, getCapability, inspectCapabilities, listCapabilities 
 test("MAX capability catalogue covers the agreed platform areas", () => {
   const ids = new Set(listCapabilities().map((entry) => entry.id));
   for (const id of [
-    "planning", "multi-agent", "model-routing", "memory", "task-resumption",
+    "planning", "multi-agent", "specialist-agents", "tool-registry", "model-routing", "memory", "task-resumption",
     "self-improvement", "permissions", "audit", "browser", "computer-control",
     "channels", "voice-calling", "scheduling", "plugins", "python-agent",
     "toolsets", "skill-learning", "terminal-backends", "software-development",
