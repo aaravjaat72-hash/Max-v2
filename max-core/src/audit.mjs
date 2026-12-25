@@ -12,14 +12,14 @@ export function createAuditLogger(filePath) {
       timestamp: new Date().toISOString(),
       event: String(event.event ?? "unknown"),
       taskId: event.taskId ?? null,
-      engine: event.engine ?? null,
+      module: event.module ?? null,
       provider: event.provider ?? null,
       model: event.model ?? null,
       effect: event.effect ?? null,
       status: event.status ?? null,
       durationMs: Number.isFinite(event.durationMs) ? event.durationMs : null,
       attempt: Number.isInteger(event.attempt) ? event.attempt : null,
-      // Prompts, secrets, cookies, tokens and raw engine payloads are never logged.
+      // Prompts, secrets, cookies, tokens and raw module payloads are never logged.
     };
 
     await appendFile(absolutePath, `${JSON.stringify(safeEvent)}\n`, {
