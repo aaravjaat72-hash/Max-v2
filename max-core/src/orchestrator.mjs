@@ -204,7 +204,16 @@ export class MaxOrchestrator {
             status: result?.status === "partial" ? "partial" : "completed",
             taskId: task.taskId,
             module: route.module,
-            route: { provider: route.provider, model: route.model },
+            route: isHybridRoute
+              ? {
+                  mode: "hybrid",
+                  engines: route.engines.map((engine) => ({ module: engine.module, provider: engine.provider, model: engine.model })),
+                  synthesis: { module: route.synthesis.module, provider: route.synthesis.provider, model: route.synthesis.model }
+                }
+              : { provider: route.provider, model: route.model },
+            output: result?.output,
+            engines: result?.engines,
+            synthesis: result?.synthesis,
             durationMs,
             attempt: index + 1,
             auditRecorded,
