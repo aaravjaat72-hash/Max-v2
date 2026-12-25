@@ -5,7 +5,7 @@ import { resolveModelRoutes } from "./router.mjs";
 export class MaxOrchestrator {
   constructor({ config, modules, engines, approvals, audit, memory = null }) {
     this.config = config;
-    this.modules = modules ?? engines; // engines is retained only for early prototype compatibility.
+    this.modules = modules ?? engines; // legacy constructor alias for existing MAX v2 callers.
     this.approvals = approvals;
     this.audit = audit ?? (async () => {});
     this.memory = memory;
@@ -117,7 +117,7 @@ export class MaxOrchestrator {
     const startedAt = Date.now();
     const timeoutMs = Math.max(1_000, Math.min(3_600_000, this.config.runtime?.taskTimeoutMs ?? 900_000));
     let lastError = null;
-    let lastEngine = null;
+    let lastModule = null;
     let lastRoute = null;
     let attemptsUsed = 0;
 
@@ -138,7 +138,7 @@ export class MaxOrchestrator {
 
       for (let index = 0; index < attempts.length; index += 1) {
         const route = attempts[index];
-        const module = this.modules.get(route.engine);
+        const module = this.modules.get(route.module);
         const moduleConfig = this.config.modules?.[route.engine];
         lastEngine = route.engine;
         lastRoute = route;
