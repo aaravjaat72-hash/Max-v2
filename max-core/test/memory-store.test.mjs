@@ -39,6 +39,19 @@ test("memory stores provenance fields and searches by content, type and tags", a
   });
 });
 
+test("credential-like values are not written to persistent memory", async () => {
+  await withStore(async (store) => {
+    await assert.rejects(
+      store.remember({
+        type: "note",
+        content: "api_key=sk-abcdefghijklmnopqrstuvwxyz123456",
+        source: "manual",
+      }),
+      /Credential-like content cannot be stored/,
+    );
+  });
+});
+
 test("sensitive memory is blocked unless explicitly enabled by policy", async () => {
   await withStore(async (store) => {
     await assert.rejects(
