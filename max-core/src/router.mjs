@@ -7,41 +7,55 @@ const ROUTABLE_KINDS = new Set([
   "voice",
   "automation",
 ]);
+const NATIVE_MODULES = new Set(["aurotrone", "kunomax"]);
 
 function validRoute(route) {
   return Boolean(
     route &&
     typeof route === "object" &&
-    typeof route.engine === "string" &&
-    typeof route.provider === "string" &&
-    typeof route.model === "string"
+    NATIVE_MODULES.has(route.engine) &&
+    typeof route.provider === "string" && route.provider.trim() &&
+    typeof route.model === "string" && route.model.trim()
   );
 }
 
-export function resolveModelRoute(kind, modelRouting = {}) {
-  if (!ROUTABLE_KINDS.has(kind)) return null;
+function routeKey(route) {
+  return [route.engine, route.provider, route.model, route.baseUrl ?? ""].join("\u0000");
+}
+
+export function resolveModelRoutes(kind, modelRouting = {}) {
+  if (!ROUTABLE_KINDS.has(kind)) return [];
 
   const routes = modelRouting.routes ?? {};
-  const candidates = [
+  const configured = [
     ...(Array.isArray(routes[kind]) ? routes[kind] : []),
     ...(Array.isArray(routes.fallback) ? routes.fallback : []),
   ];
+  const candidates = configured.filter(validRoute);
 
-  const route = candidates.find(validRoute);
-  if (route) return Object.freeze({ ...route, selectedFor: kind });
-
-  if (
-    typeof modelRouting.defaultEngine === "string" &&
-    typeof modelRouting.defaultProvider === "string" &&
-    typeof modelRouting.defaultModel === "string"
-  ) {
-    return Object.freeze({
+  if (!candidates.length && validRoute({
+    engine: modelRouting.defaultEngine,
+    provider: modelRouting.defaultProvider,
+    model: modelRouting.defaultModel,
+  })) {
+    candidates.push({
       engine: modelRouting.defaultEngine,
       provider: modelRouting.defaultProvider,
       model: modelRouting.defaultModel,
-      selectedFor: kind,
     });
   }
 
-  return null;
+  const seen = new Set();
+  const unique = [];
+  for (const route of candidates) {
+    const key = routeKey(route);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(Object.freeze({ ...route, selectedFor: kind }));
+  }
+  return unique;
+}
+
+export function resolveModelRoute(kind, modelRouting = {}) {
+  return resolveModelRoutes(kind, modelRouting)[0] ?? null;
 }
