@@ -470,7 +470,7 @@ function parseJsonFlag(args, flag) {
   catch { throw new Error(flag + " must contain valid JSON."); }
 }
 
-async async function capabilitiesCommand(args) {
+async function capabilitiesCommand(args) {
   const ownerIndex = args.indexOf("--owner");
   const owner = ownerIndex >= 0 ? args[ownerIndex + 1] : undefined;
   console.log(JSON.stringify(await inspectCapabilities({ owner }), null, 2));
