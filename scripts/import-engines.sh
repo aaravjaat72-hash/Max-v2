@@ -23,7 +23,7 @@ clone_one() {
   local url="$2"
   local checkout="$WORK/$name"
 
-  echo "Cloning $name..."
+  echo "Cloning $name..." >&2
   git clone --depth 1 --single-branch --branch main "$url" "$checkout"
 
   local sha
