@@ -8,7 +8,7 @@ function makeOrchestrator(routes) {
   const config = {
     runtime: { maxConcurrentTasks: 1, providerTimeoutMs: 3000 },
     agent: { maxTurns: 2, maxTokens: 256 },
-    modelRouting: { maxFallbackAttempts: 1, routes: { general: routes } },
+    modelRouting: { maxFallbackAttempts: 1, routes: { general: routes, coding: routes } },
     budgets: { maxToolCalls: 4 }
   };
   const audit = async () => {};

@@ -47,7 +47,7 @@ test("credential-like values are not written to persistent memory", async () => 
         content: "api_key=sk-abcdefghijklmnopqrstuvwxyz123456",
         source: "manual",
       }),
-      /Credential-like content cannot be stored/,
+      /Credential-like content cannot be written/,
     );
   });
 });

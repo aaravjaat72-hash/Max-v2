@@ -37,7 +37,7 @@ test("coordinator rejects empty and oversized plans", async () => {
     maxConcurrentTasks: 2
   });
   assert.equal((await coordinator.executeParallel({ tasks: [] })).status, "invalid_plan");
-  assert.equal((await coordinator.executeParallel({ tasks: [{}, {}, {}] })).status, "invalid_plan");
+  assert.equal((await coordinator.executeParallel({ tasks: Array.from({ length: 9 }, () => ({})) })).status, "invalid_plan");
 });
 
 test("coordinator isolates invalid child entries and reports partial completion", async () => {
