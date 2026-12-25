@@ -73,7 +73,6 @@ fi
 
 cat > "$ROOT/UPSTREAMS.lock.json" <<EOF
 {
-  "generated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "sources": {
     "kunomax": {
       "repository": "$KUNOMAX_URL",
