@@ -57,8 +57,9 @@
   const refreshAll = async () => {
     if (!apiToken) return;
     try {
-      const [modules, capabilities, tasks, skills] = await Promise.all([
-        api("/v1/modules"), api("/v1/capabilities"), api("/v1/tasks?limit=30"), api("/v1/skills/proposals?limit=50")
+      const [modules, capabilities, tasks, skills, agents, tools] = await Promise.all([
+        api("/v1/modules"), api("/v1/capabilities"), api("/v1/tasks?limit=30"), api("/v1/skills/proposals?limit=50"),
+        api("/v1/agents"), api("/v1/tools")
       ]);
       $("moduleCount").textContent = modules.modules.length;
       $("capabilityCount").textContent = capabilities.capabilities.length;
@@ -71,6 +72,12 @@
       renderRecords($("skillsList"), skills.proposals, "name", "status");
       $("capabilityList").innerHTML = capabilities.capabilities.map((cap) => `
         <article class="cap-card"><h4>${escapeHtml(cap.label)}</h4><p>${escapeHtml(cap.area)} · ${escapeHtml(cap.integration)}</p><small>OWNER: ${escapeHtml(cap.owner.toUpperCase())}</small></article>`).join("");
+      $("agentRoster").innerHTML = agents.agents.map((agent) => `
+        <article class="record"><div class="record-top"><strong>${escapeHtml(agent.label)}</strong><span class="status">${escapeHtml(agent.kind)}</span></div>
+        <p>${escapeHtml(agent.capabilities.join(", "))}</p><small class="muted">ALLOWED: ${escapeHtml(agent.allowedEffects.join(", "))}</small></article>`).join("");
+      $("toolInventory").innerHTML = tools.tools.map((tool) => `
+        <article class="record"><div class="record-top"><strong>${escapeHtml(tool.id)}</strong><span class="status">${escapeHtml(tool.effect)}</span></div>
+        <p>${escapeHtml(tool.description)}</p><button class="button ghost small" data-run-tool="${escapeHtml(tool.id)}">Run tool</button></article>`).join("");
       $("lastUpdated").textContent = "Updated " + new Date().toLocaleTimeString();
     } catch (error) {
       setConnected(false, error.message);
@@ -238,6 +245,37 @@
     } catch (error) { $("skillResult").textContent = error.message; }
   });
   $("loadSkills").addEventListener("click", () => loadSkills().catch((error) => showToast(error.message)));
+  $("loadAgents").addEventListener("click", async () => {
+    try {
+      const data = await api("/v1/agents");
+      $("agentRoster").innerHTML = data.agents.map((agent) => `
+        <article class="record"><div class="record-top"><strong>${escapeHtml(agent.label)}</strong><span class="status">${escapeHtml(agent.kind)}</span></div>
+        <p>${escapeHtml(agent.capabilities.join(", "))}</p><small class="muted">ALLOWED: ${escapeHtml(agent.allowedEffects.join(", "))}</small></article>`).join("");
+    } catch (error) { showToast(error.message); }
+  });
+  $("loadTools").addEventListener("click", async () => {
+    try {
+      const data = await api("/v1/tools");
+      $("toolInventory").innerHTML = data.tools.map((tool) => `
+        <article class="record"><div class="record-top"><strong>${escapeHtml(tool.id)}</strong><span class="status">${escapeHtml(tool.effect)}</span></div>
+        <p>${escapeHtml(tool.description)}</p><button class="button ghost small" data-run-tool="${escapeHtml(tool.id)}">Run tool</button></article>`).join("");
+    } catch (error) { showToast(error.message); }
+  });
+  $("toolInventory").addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-run-tool]");
+    if (!button) return;
+    button.disabled = true;
+    try {
+      const input = button.dataset.runTool === "max.memory.recall"
+        ? { query: window.prompt("Memory search query", "") || "" }
+        : {};
+      const result = await api("/v1/tools/" + encodeURIComponent(button.dataset.runTool), { method: "POST", body: { input } });
+      $("toolResult").hidden = false;
+      $("toolResult").textContent = pretty(result);
+      showToast("MAX internal tool completed.");
+    } catch (error) { showToast(error.message); }
+    finally { button.disabled = false; }
+  });
   $("loadAgents").addEventListener("click", () => loadAgentTools().catch((error) => showToast(error.message)));
   $("loadTools").addEventListener("click", () => loadAgentTools().catch((error) => showToast(error.message)));
   $("toolInventory").addEventListener("click", async (event) => {
