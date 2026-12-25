@@ -37,23 +37,37 @@ Usage:
   node max.mjs setup
   node max.mjs doctor
   node max.mjs install
-  node max.mjs chat --kind general --module aurotrone --model provider/model "Your task"
+  node max.mjs chat --kind coding --module aurotrone --model provider/model "Your task"
   node max.mjs start
   node max.mjs gateway
+  node max.mjs capabilities
+  node max.mjs agents
+  node max.mjs plan --plan-json '{"title":"...","objective":"...","steps":[...]}'
+  node max.mjs plan-run --plan-json '{"title":"...","objective":"...","steps":[...]}'
+  node max.mjs parallel --tasks-json '{"tasks":[...]}'
+  node max.mjs tasks list|recoverable
+  node max.mjs memory remember|search|export|delete
+  node max.mjs skills list|propose|promote|rollback
   node max.mjs aurotrone <native Aurotrone CLI arguments>
   node max.mjs kunomax <native Kunomax CLI arguments>
 
 Commands:
-  setup       Create local MAX configuration and private API tokens.
-  doctor      Check both incorporated source modules and required runtimes.
-  install     Install Aurotrone and Kunomax dependencies inside this repository.
-  chat        Run a model task through a selected native module.
-  start       Start the authenticated, localhost-only MAX API.
-  gateway     Start Aurotrone's local gateway through MAX.
-  memory      Remember, search, export or owner-delete MAX memory.
-  parallel    Run bounded child tasks through both modules.
-  aurotrone   Access the full incorporated Aurotrone CLI.
-  kunomax     Access the full incorporated Kunomax CLI.
+  setup         Create private MAX configuration and owner/API tokens.
+  doctor        Check runtimes, source modules and installed dependencies.
+  install       Install both incorporated projects' dependencies locally.
+  chat          Run a task through the selected native module.
+  start         Start the authenticated localhost API and dashboard.
+  gateway       Start Aurotrone's local gateway through MAX.
+  capabilities  Show the live capability inventory and source readiness.
+  agents        List MAX specialist agent roles and allowed task effects.
+  plan          Validate a dependency-aware plan without executing it.
+  plan-run      Execute a validated plan with bounded specialist agents.
+  parallel      Run bounded child tasks through both incorporated projects.
+  tasks         List durable task history and recoverable work.
+  memory        Remember, search, export or owner-delete scoped memory.
+  skills        Propose, validate, promote and roll back versioned skills.
+  aurotrone     Access the full incorporated Aurotrone CLI.
+  kunomax       Access the full incorporated Kunomax CLI.
 
 Chat options:
   --kind       general | reasoning | coding | research | vision | voice | automation
@@ -67,12 +81,14 @@ Chat options:
 Examples:
   node max.mjs setup
   node max.mjs doctor
-  node max.mjs chat --module kunomax --model openrouter/provider-model "Summarize this project"
-  node max.mjs aurotrone gateway status
+  node max.mjs chat --kind research --module kunomax --model openrouter/provider-model "Research this topic"
+  node max.mjs agents
+  node max.mjs capabilities
+  node max.mjs aurotrone --help
   node max.mjs kunomax --help
 
-MAX does not include API credentials. Configure providers in the native module
-configuration or environment, then use the unified MAX command surface.`);
+MAX keeps provider credentials in the relevant native module configuration or environment.
+It does not invent, copy or expose credentials. External effects remain approval-gated.`);
 }
 
 async function loadRootEnv() {
