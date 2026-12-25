@@ -99,7 +99,11 @@ export function buildNativeCommand({ engine, module: moduleName, task, route, co
   throw new TypeError(`Unknown MAX module: ${selectedModule}`);
 }
 
-export function isRetryableModuleFailure(detail) {\n  return /\\b429\\b|rate.?limit|temporar|timeout|timed out|econnreset|econnrefused|enotfound|network|\\b5\\d\\d\\b/i.test(String(detail ?? ""));\n}\n\nfunction runProcess(spec, { timeoutMs, env = process.env } = {}) {
+export function isRetryableModuleFailure(detail) {
+  return /\b429\b|rate.?limit|temporar|timeout|timed out|econnreset|econnrefused|enotfound|network|\b5\d\d\b/i.test(String(detail ?? ""));
+}
+
+function runProcess(spec, { timeoutMs, env = process.env } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(spec.command, spec.args, {
       cwd: spec.cwd,
@@ -150,7 +154,7 @@ export function isRetryableModuleFailure(detail) {\n  return /\\b429\\b|rate.?li
       const err = redact(Buffer.concat(stderr).toString("utf8").trim());
       if (timedOut) {
         const error = new Error("MAX module timed out after " + Math.round(timeout / 1000) + " seconds.");
-        error.retryable = /\b429\b|rate.?limit|temporar|timeout|timed out|econnreset|econnrefused|enotfound|network|\b5\d\d\b/i.test(detail);
+        error.retryable = true;
         finish(error);
         return;
       }
