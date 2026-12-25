@@ -50,3 +50,6 @@ logs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local MAX configuration
+config/max.json
