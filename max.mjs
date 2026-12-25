@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { ApprovalRegistry } from "./max-core/src/approval-registry.mjs";
 import { createAuditLogger } from "./max-core/src/audit.mjs";
 import { createNativeEngineMap, inspectNativeModules } from "./max-core/src/native-runtime.mjs";
+import { createMemoryStore } from "./max-core/src/memory-store.mjs";
 import { MaxOrchestrator } from "./max-core/src/orchestrator.mjs";
 import { resolveModelRoute } from "./max-core/src/router.mjs";
 
@@ -43,6 +44,7 @@ Commands:
   chat        Run a model task through a selected native module.
   start       Start the authenticated, localhost-only MAX API.
   gateway     Start Aurotrone's local gateway through MAX.
+  memory      Remember, search, export or owner-delete MAX memory.
   aurotrone   Access the full incorporated Aurotrone CLI.
   kunomax     Access the full incorporated Kunomax CLI.
 
@@ -345,6 +347,71 @@ async function chat(args) {
   if (result.status !== "completed") process.exitCode = 1;
 }
 
+async function memoryCommand(args) {
+  await loadRootEnv();
+  const config = await loadConfig();
+  const [action, ...rest] = args;
+  const options = {};
+  const positional = [];
+  for (let index = 0; index < rest.length; index += 1) {
+    const item = rest[index];
+    if (["--type", "--source", "--project", "--sensitivity", "--text", "--query", "--id", "--limit", "--tags"].includes(item)) {
+      const value = rest[index + 1];
+      if (!value || value.startsWith("--")) throw new Error("Missing value for " + item + ".");
+      options[item.slice(2)] = value;
+      index += 1;
+    } else if (item.startsWith("--")) {
+      throw new Error("Unknown memory option: " + item + ".");
+    } else {
+      positional.push(item);
+    }
+  }
+
+  const memory = createMemoryStore({
+    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
+    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
+    retentionDays: config.memory?.retentionDays ?? 365,
+  });
+  const audit = createAuditLogger(path.join(ROOT, ".max-data", "audit.jsonl"));
+
+  if (action === "remember") {
+    const record = await memory.remember({
+      type: options.type ?? "note",
+      content: options.text ?? positional.join(" "),
+      source: options.source ?? "owner_cli",
+      project: options.project ?? "",
+      sensitivity: options.sensitivity ?? "normal",
+      tags: options.tags ? options.tags.split(",").map((tag) => tag.trim()).filter(Boolean) : [],
+    });
+    await audit({ event: "memory_recorded", status: "stored" });
+    console.log(JSON.stringify(record, null, 2));
+    return;
+  }
+  if (action === "search") {
+    const records = await memory.search({
+      query: options.query ?? positional.join(" "),
+      type: options.type,
+      project: options.project,
+      limit: options.limit,
+    });
+    console.log(JSON.stringify(records, null, 2));
+    return;
+  }
+  if (action === "export") {
+    const records = await memory.exportAll();
+    console.log(JSON.stringify(records, null, 2));
+    return;
+  }
+  if (action === "delete") {
+    const id = options.id ?? positional[0];
+    const deleted = await memory.delete(id, { ownerAuthorized: true });
+    if (deleted) await audit({ event: "memory_deleted", status: "deleted" });
+    console.log(JSON.stringify({ deleted, id }));
+    return;
+  }
+  throw new Error("Usage: node max.mjs memory remember|search|export|delete ...");
+}
+
 async function passthroughAurotrone(args) {
   return runInteractive(
     process.execPath,
@@ -382,6 +449,7 @@ async function main() {
     await import("./max-core/src/server.mjs");
     return;
   }
+  if (command === "memory") return memoryCommand(args);
   if (command === "gateway") {
     await loadRootEnv();
     const code = await startGateway();
