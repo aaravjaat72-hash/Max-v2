@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ApprovalRegistry } from "./approval-registry.mjs";
 import { createAuditLogger } from "./audit.mjs";
-import { createNativeEngineMap, inspectNativeModules } from "./native-runtime.mjs";
+import { createIntegratedModuleMap, inspectNativeModules } from "./native-runtime.mjs";
 import { MaxOrchestrator } from "./orchestrator.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { MaxAgentCoordinator } from "./agent-coordinator.mjs";
@@ -108,7 +108,7 @@ async function main() {
   }
 
   const config = await loadConfig();
-  const engines = createNativeEngineMap(config);
+  const modules = createIntegratedModuleMap(config);
   const approvals = new ApprovalRegistry();
   const audit = createAuditLogger(
     process.env.MAX_AUDIT_PATH ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH) : path.join(ROOT, ".max-data", "audit.jsonl"),
@@ -118,7 +118,7 @@ async function main() {
     allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
     retentionDays: config.memory?.retentionDays ?? 365,
   });
-  const orchestrator = new MaxOrchestrator({ config, engines, approvals, audit, memory });
+  const orchestrator = new MaxOrchestrator({ config, modules, approvals, audit, memory });
   const coordinator = new MaxAgentCoordinator({
     orchestrator,
     maxChildAgents: config.budgets?.maxChildAgents ?? 4,
