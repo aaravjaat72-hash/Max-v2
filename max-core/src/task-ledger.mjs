@@ -23,6 +23,26 @@ function safeText(value, max = 2_000) {
   return text.slice(0, max);
 }
 
+function safeTaskMetadata(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const result = {};
+  for (const key of ["project", "sessionId", "memoryScope", "planId", "planStepId", "parentTaskId", "agentRole"]) {
+    if (typeof value[key] === "string") result[key] = safeText(value[key], 256);
+  }
+  if (Number.isInteger(value.childIndex)) result.childIndex = Math.max(0, Math.min(1000, value.childIndex));
+  if (Array.isArray(value.requiredCapabilities)) {
+    result.requiredCapabilities = value.requiredCapabilities.filter((item) => typeof item === "string").slice(0, 20).map((item) => safeText(item, 96));
+  }
+  if (value.modelRoute && typeof value.modelRoute === "object" && !Array.isArray(value.modelRoute)) {
+    const route = {};
+    for (const key of ["provider", "model", "baseUrl", "apiKeyEnv"]) {
+      if (typeof value.modelRoute[key] === "string") route[key] = safeText(value.modelRoute[key], 500);
+    }
+    if (route.provider && route.model) result.modelRoute = route;
+  }
+  return result;
+}
+
 export class TaskLedger {
   constructor({ filePath, now = () => new Date().toISOString(), maxEntries = 5_000 } = {}) {
     if (typeof filePath !== "string" || !filePath.trim()) throw new TypeError("Task ledger filePath is required.");
@@ -70,7 +90,7 @@ export class TaskLedger {
       effect: safeText(task.effect ?? "read_only", 64),
       prompt: safeText(task.prompt, 8_000),
       target: safeText(task.target ?? "", 512),
-      executionMode: safeText(task.metadata?.executionMode ?? "auto", 32),
+      metadata: safeTaskMetadata(task.metadata),
       approvalRequired: requiresApproval(String(task.effect ?? "read_only")),
       status: "queued",
       createdAt: this.now(),
