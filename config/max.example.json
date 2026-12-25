@@ -1,7 +1,7 @@
 {
   "max": {
     "name": "MAX",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "timezone": "Asia/Kolkata",
     "language": "auto"
   },
@@ -11,26 +11,20 @@
     "port": 8787,
     "requestTimeoutMs": 120000,
     "taskTimeoutMs": 900000,
+    "providerTimeoutMs": 90000,
     "maxConcurrentTasks": 3
   },
-  "modules": {
-    "aurotrone": {
-      "enabled": true,
-      "root": "./modules/aurotrone",
-      "nodeCommand": null
-    },
-    "kunomax": {
-      "enabled": true,
-      "root": "./modules/kunomax",
-      "useUv": true,
-      "uvCommand": "uv",
-      "pythonCommand": "python",
-      "maxTurns": 20
-    }
+  "agent": {
+    "maxTurns": 12,
+    "maxTokens": 4096,
+    "temperature": 0.2,
+    "systemPrompt": null
   },
   "modelRouting": {
     "defaultProvider": null,
     "defaultModel": null,
+    "defaultBaseUrl": null,
+    "defaultApiKeyEnv": null,
     "routes": {
       "general": [],
       "reasoning": [],
@@ -41,8 +35,15 @@
       "automation": [],
       "fallback": []
     },
-    "maxFallbackAttempts": 2,
-    "defaultModule": null
+    "maxFallbackAttempts": 2
+  },
+  "tools": {
+    "maxConcurrent": 4,
+    "defaultTimeoutMs": 30000,
+    "terminalTimeoutMs": 30000
+  },
+  "browser": {
+    "cdpUrl": "http://127.0.0.1:9222"
   },
   "approvals": {
     "requireForExternalMessages": true,
@@ -55,7 +56,7 @@
   "budgets": {
     "maxTaskCostUsd": null,
     "maxProviderRequests": 30,
-    "maxToolCalls": 80,
+    "maxToolCalls": 40,
     "maxAgentDepth": 3,
     "maxChildAgents": 4,
     "maxExecutionSeconds": 900,
@@ -64,8 +65,10 @@
   },
   "memory": {
     "enabled": true,
-    "store": "local",
+    "store": "curated-markdown",
     "retentionDays": 365,
+    "memoryCharLimit": 2200,
+    "userCharLimit": 1375,
     "allowSensitiveFacts": false,
     "requireProvenance": true,
     "context": {
@@ -78,10 +81,12 @@
     "sandboxUntrustedCode": true,
     "denyNetworkByDefaultForCodeExecution": true,
     "redactSecretsFromLogs": true,
-    "treatExternalContentAsUntrusted": true
+    "treatExternalContentAsUntrusted": true,
+    "workspaceOnlyFileAccess": true,
+    "blockCredentialFiles": true
   },
   "autonomy": {
-    "mode": "autonomous",
+    "mode": "supervised",
     "approvalsAlwaysRequired": [
       "external_message",
       "phone_call",
@@ -95,7 +100,7 @@
   },
   "selfImprovement": {
     "enabled": true,
-    "autoPromoteLowRisk": true,
+    "autoPromoteLowRisk": false,
     "requirePassingValidation": true,
     "maxSkillContentBytes": 60000
   }
