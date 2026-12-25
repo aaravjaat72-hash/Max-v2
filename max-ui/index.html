@@ -25,7 +25,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="connection"><i id="connectionDot"></i><span id="connectionText">Not connected</span></div>
-        <p>One MAX project.<br>Two complete source codebases.</p>
+        <p>One universal agent.<br>One canonical implementation.</p>
       </div>
     </aside>
 
@@ -47,16 +47,16 @@
 
       <section id="view-overview" class="view active">
         <div class="hero">
-          <div><div class="eyebrow">ONE UNIFIED AI WORKSPACE</div><h2>Think. Build. Automate.<br><em>All through MAX.</em></h2><p>Plan tasks, coordinate agents, manage memory and use the capabilities already included in both integrated source projects.</p><button class="button primary" data-go="chat">Start a task <span>→</span></button></div>
-          <div class="hero-orbit"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core">M<span>AX</span></div><b class="orbit-tag tag-a">KUNOMAX</b><b class="orbit-tag tag-b">AUROTRONE</b><b class="orbit-tag tag-c">MAX CORE</b></div>
+          <div><div class="eyebrow">ONE UNIFIED AI WORKSPACE</div><h2>Think. Build. Automate.<br><em>All through MAX.</em></h2><p>One autonomous agent plans tasks, uses the selected best-of-source tools, remembers what matters and verifies its work.</p><button class="button primary" data-go="chat">Start a task <span>→</span></button></div>
+          <div class="hero-orbit"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core">M<span>AX</span></div><b class="orbit-tag tag-a">MEMORY</b><b class="orbit-tag tag-b">BROWSER</b><b class="orbit-tag tag-c">MAX AGENT</b></div>
         </div>
         <div class="stat-grid">
-          <article class="stat"><span>INTEGRATED MODULES</span><strong id="moduleCount">—</strong><small>Full source snapshots</small></article>
+          <article class="stat"><span>CORE RUNTIME</span><strong id="moduleCount">—</strong><small>One MAX agent loop</small></article>
           <article class="stat"><span>CAPABILITIES</span><strong id="capabilityCount">—</strong><small>Catalogued features</small></article>
           <article class="stat"><span>RECENT TASKS</span><strong id="taskCount">—</strong><small>Saved task history</small></article>
           <article class="stat"><span>SKILL PROPOSALS</span><strong id="skillCount">—</strong><small>Versioned improvements</small></article>
         </div>
-        <div class="section-head"><div><div class="eyebrow">SYSTEM STATUS</div><h3>Integrated source projects</h3></div><span class="muted" id="lastUpdated">Waiting for connection</span></div>
+        <div class="section-head"><div><div class="eyebrow">SYSTEM STATUS</div><h3>MAX runtime</h3></div><span class="muted" id="lastUpdated">Waiting for connection</span></div>
         <div id="moduleCards" class="module-grid"><div class="empty wide">Connect to load module status.</div></div>
       </section>
 
@@ -68,12 +68,11 @@
             <label>Task type<select id="taskKind"><option>general</option><option>reasoning</option><option>coding</option><option>research</option><option>vision</option><option>voice</option><option>automation</option></select></label>
             <label>Action level<select id="taskEffect"><option value="read_only">Read only</option><option value="reversible_local_write">Local file changes</option><option value="external_message">External message</option><option value="phone_call">Phone call</option><option value="publish">Publish content</option><option value="destructive_change">Destructive change</option></select></label>
           </div>
-          <label>Execution mode<select id="taskExecutionMode">
-            <option value="hybrid" selected>MAX Hybrid — Kunomax + Aurotrone</option>
-            <option value="auto">Auto route</option>
-            <option value="aurotrone">Aurotrone only</option>
-            <option value="kunomax">Kunomax only</option>
-          </select><small class="muted">Hybrid runs both agents independently, then MAX synthesizes one response. Hybrid is read-only.</small></label>
+          <div class="form-row">
+            <label>Model provider<input id="taskProvider" value="openrouter" placeholder="openrouter, nvidia, groq, ollama"></label>
+            <label>Model ID<input id="taskModel" placeholder="provider model ID" required></label>
+          </div>
+          <small class="muted">API keys stay in your root .env file. Configure MAX_OPENROUTER_API_KEY, MAX_NVIDIA_API_KEY, or the matching provider variable.</small>
           <label>Target / recipient <span class="muted">(required for external actions)</span><input id="taskTarget" placeholder="Workspace, recipient or target identifier"></label>
           <div class="form-footer"><span class="muted">External, destructive and account-changing actions require owner approval.</span><button class="button primary" type="submit">Run task <span>→</span></button></div>
           <div id="taskResult" class="result-box" hidden></div>
