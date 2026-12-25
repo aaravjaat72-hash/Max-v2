@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { buildNativeCommand } from "../src/native-runtime.mjs";
+import { buildNativeCommand, isRetryableModuleFailure } from "../src/native-runtime.mjs";
 
 const ROOT = path.resolve(process.cwd());
 
@@ -73,4 +73,13 @@ test("native command builder rejects unknown modules and missing models", () => 
     task: { prompt: "Hello" },
     route: { provider: "openai" },
   }), /No model is configured/);
+});
+
+
+test("module fallback classification retries transient failures but not permanent errors", () => {
+  assert.equal(isRetryableModuleFailure("HTTP 429 rate limit exceeded"), true);
+  assert.equal(isRetryableModuleFailure("ECONNRESET while connecting"), true);
+  assert.equal(isRetryableModuleFailure("temporary upstream 503"), true);
+  assert.equal(isRetryableModuleFailure("invalid API key"), false);
+  assert.equal(isRetryableModuleFailure("permission denied"), false);
 });
