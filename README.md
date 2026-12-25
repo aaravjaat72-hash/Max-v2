@@ -106,9 +106,17 @@ The loopback API also exposes `POST /v1/parallel-tasks`, `GET/POST /v1/memory`, 
 
 ## Integration status
 
-The initial unified runtime now has a root setup/doctor/install/chat CLI, local process adapters for both native entrypoints, a loopback-only authenticated API, approval receipts, task audit records, source-provenance checks and CI syntax/core tests.
+The first MAX-owned integration layer is implemented and CI-checked:
 
-The full MAX product is still under development. Advanced shared memory, cross-module multi-agent orchestration, automatic model health/fallback, unified tool discovery, user interface, and one-command coordinated lifecycle for every channel/voice/browser/server feature still need implementation and integration tests. The original native features remain in their incorporated source trees; their presence alone does not mean the MAX-specific unification work is finished.
+- One MAX setup, doctor, install, CLI and local API entrypoint.
+- Local process adapters that invoke both incorporated source projects from inside this repository; no remote engine URLs are required.
+- Per-task model routes and bounded fallback for retryable read-only tasks only.
+- Bounded parent-level parallel task execution across the two native modules.
+- Local JSONL memory with provenance, query, export, owner-only deletion and credential-like content rejection.
+- Owner approval receipts, task audit events and a loopback-only authenticated API.
+- Source commit locks, license notices, JavaScript syntax checks and MAX core unit tests.
+
+This is not yet the finished autonomous AI operating system. MAX still needs AI-generated planning/decomposition, health/cost-aware model selection, deeper cross-module memory retrieval and consolidation, unified capability/tool discovery, end-to-end permissions across every native channel, a dedicated MAX UI, and coordinated lifecycle/health management for browser, voice, server and messaging features. The original modules contain these native features, but MAX-specific unified workflows still need to be connected and tested. No real provider call or telephony session has been claimed as tested.
 
 ## Licensing
 
