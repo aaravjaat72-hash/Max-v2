@@ -168,13 +168,23 @@
   document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.go)));
   $("refreshBtn").addEventListener("click", () => refreshAll().catch((error) => showToast(error.message)));
 
+  const syncHybridAvailability = () => {
+    const readOnly = $("taskEffect").value === "read_only";
+    const mode = $("taskExecutionMode");
+    mode.disabled = !readOnly;
+    if (!readOnly && mode.value === "hybrid") mode.value = "auto";
+  };
+  $("taskEffect").addEventListener("change", syncHybridAvailability);
+  syncHybridAvailability();
+
   $("taskForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const result = $("taskResult"); result.hidden = false; result.textContent = "Running task…";
     try {
       const body = {
         kind: $("taskKind").value, effect: $("taskEffect").value,
-        prompt: $("taskPrompt").value.trim(), target: $("taskTarget").value.trim()
+        prompt: $("taskPrompt").value.trim(), target: $("taskTarget").value.trim(),
+        metadata: { executionMode: $("taskExecutionMode").value }
       };
       const data = await api("/v1/tasks", { method: "POST", body });
       result.textContent = pretty(data);
