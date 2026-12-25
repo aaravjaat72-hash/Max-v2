@@ -19,13 +19,25 @@
       "root": "./engines/aurotrone",
       "mode": "managed",
       "gatewayHost": "127.0.0.1",
-      "gatewayPort": 18789
+      "gatewayPort": 18789,
+      "bridge": {
+        "baseUrl": null,
+        "tokenEnv": "MAX_AUROTRONE_BRIDGE_TOKEN",
+        "healthPath": "/health",
+        "executePath": "/v1/tasks/execute"
+      }
     },
     "kunomax": {
       "enabled": true,
       "root": "./engines/kunomax",
       "mode": "managed",
-      "pythonCommand": "python"
+      "pythonCommand": "python",
+      "bridge": {
+        "baseUrl": null,
+        "tokenEnv": "MAX_KUNOMAX_BRIDGE_TOKEN",
+        "healthPath": "/health",
+        "executePath": "/v1/tasks/execute"
+      }
     }
   },
   "modelRouting": {
@@ -39,7 +51,8 @@
       "voice": [],
       "fallback": []
     },
-    "maxFallbackAttempts": 2
+    "maxFallbackAttempts": 2,
+    "defaultEngine": null
   },
   "approvals": {
     "requireForExternalMessages": true,
