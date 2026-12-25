@@ -20,6 +20,7 @@
         <button class="nav-item" data-view="tasks"><span>▤</span> Tasks</button>
         <button class="nav-item" data-view="memory"><span>◇</span> Memory</button>
         <button class="nav-item" data-view="skills"><span>⌁</span> Skills lab</button>
+        <button class="nav-item" data-view="agents"><span>✥</span> Agents &amp; Tools</button>
         <button class="nav-item" data-view="capabilities"><span>▦</span> Capabilities</button>
       </nav>
       <div class="sidebar-bottom">
@@ -131,6 +132,14 @@
             <button class="button primary" type="submit">Submit proposal</button><div id="skillResult" class="form-error"></div>
           </form>
           <div class="panel"><div class="panel-head"><h3>Skill proposals</h3><button class="button ghost small" id="loadSkills">Reload</button></div><div id="skillsList" class="record-list"><div class="empty">Connect to load proposals.</div></div></div>
+        </div>
+      </section>
+
+      <section id="view-agents" class="view">
+        <div class="section-intro"><div class="eyebrow">SPECIALIST COORDINATION</div><h2>Agents &amp; tool registry</h2><p>MAX specialist roles carry explicit capability and action-effect scopes. The tool registry exposes validated, bounded MAX-owned tools.</p></div>
+        <div class="two-col">
+          <div class="panel"><div class="panel-head"><h3>Specialist roster</h3><button class="button ghost small" id="loadAgents">Reload</button></div><div id="agentRoster" class="record-list"><div class="empty">Connect to load agent roles.</div></div></div>
+          <div class="panel"><div class="panel-head"><h3>Registered MAX tools</h3><button class="button ghost small" id="loadTools">Reload</button></div><div id="toolInventory" class="record-list"><div class="empty">Connect to load tools.</div></div><div id="toolResult" class="result-box" hidden></div></div>
         </div>
       </section>
 
