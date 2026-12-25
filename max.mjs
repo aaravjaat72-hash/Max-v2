@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { randomBytes } from "node:crypto";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   copyFile,
   chmod,
@@ -10,36 +10,27 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ApprovalRegistry } from "./max-core/src/approval-registry.mjs";
-import { createAuditLogger } from "./max-core/src/audit.mjs";
-import { createIntegratedModuleMap, inspectNativeModules } from "./max-core/src/native-runtime.mjs";
-import { createMemoryStore } from "./max-core/src/memory-store.mjs";
-import { MaxOrchestrator } from "./max-core/src/orchestrator.mjs";
-import { MaxAgentCoordinator } from "./max-core/src/agent-coordinator.mjs";
 import { resolveModelRoute } from "./max-core/src/router.mjs";
 import { inspectCapabilities } from "./max-core/src/capability-catalog.mjs";
 import { createPlan, executePlan } from "./max-core/src/planner.mjs";
-import { SkillsRegistry } from "./max-core/src/skills-registry.mjs";
-import { TaskLedger } from "./max-core/src/task-ledger.mjs";
 import { listAgentRoles } from "./max-core/src/agent-roster.mjs";
+import { createMaxRuntime } from "./max-core/src/runtime.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_DIR = path.join(ROOT, "config");
 const CONFIG_PATH = path.join(CONFIG_DIR, "max.json");
 const EXAMPLE_CONFIG = path.join(CONFIG_DIR, "max.example.json");
-const KUNOMAX_ROOT = path.join(ROOT, "modules", "kunomax");
-const AUROTRONE_ROOT = path.join(ROOT, "modules", "aurotrone");
 
 function printHelp() {
-  console.log(`MAX v2 — one unified AI operating system
+  console.log(`MAX v2 — Universal AI Agent
 
 Usage:
   node max.mjs setup
   node max.mjs doctor
   node max.mjs install
-  node max.mjs chat --kind research --module hybrid "Research and compare this topic"
+  node max.mjs chat --kind coding "Inspect and improve this project"
+  node max.mjs chat --kind research --provider nvidia --model provider/model "Research this topic"
   node max.mjs start
-  node max.mjs gateway
   node max.mjs capabilities
   node max.mjs agents
   node max.mjs plan --plan-json '{"title":"...","objective":"...","steps":[...]}'
@@ -48,47 +39,33 @@ Usage:
   node max.mjs tasks list|recoverable
   node max.mjs memory remember|search|export|delete
   node max.mjs skills list|propose|promote|rollback
-  node max.mjs aurotrone <native Aurotrone CLI arguments>
-  node max.mjs kunomax <native Kunomax CLI arguments>
 
 Commands:
-  setup         Create private MAX configuration and owner/API tokens.
-  doctor        Check runtimes, source modules and installed dependencies.
-  install       Install both incorporated projects' dependencies locally.
-  chat          Run MAX Hybrid or a selected incorporated native agent.
-  start         Start the authenticated localhost API and dashboard.
-  gateway       Start Aurotrone's local gateway through MAX.
-  capabilities  Show the live capability inventory and source readiness.
-  agents        List MAX specialist agent roles and allowed task effects.
-  plan          Validate a dependency-aware plan without executing it.
-  plan-run      Execute a validated plan with bounded specialist agents.
-  parallel      Run bounded child tasks through both incorporated projects.
+  setup         Create private MAX configuration and local API tokens.
+  doctor        Check Node.js, config, data folders and model routes.
+  install       Prepare the root MAX project.
+  chat          Run a task through MAX's single tool-calling agent loop.
+  start         Start MAX's authenticated localhost API and dashboard.
+  capabilities  Show MAX's selected and native capabilities.
+  agents        List MAX's internal specialist roles.
+  plan          Validate a dependency-aware plan.
+  plan-run      Execute a plan through MAX's internal specialist coordinator.
+  parallel      Run bounded child tasks through the same MAX runtime.
   tasks         List durable task history and recoverable work.
   memory        Remember, search, export or owner-delete scoped memory.
   skills        Propose, validate, promote and roll back versioned skills.
-  aurotrone     Access the full incorporated Aurotrone CLI.
-  kunomax       Access the full incorporated Kunomax CLI.
 
 Chat options:
-  --kind       general | reasoning | coding | research | vision | voice | automation
-  --module     hybrid | auto | aurotrone | kunomax
-  --provider   Provider id (optional when model uses provider/model format)
-  --model      Model id or provider/model
-  --cwd        Workspace directory
-  --effect     read_only | reversible_local_write | external_message | phone_call
-  --prompt     Prompt text (or pass prompt as trailing arguments)
+  --kind        general | reasoning | coding | research | vision | voice | automation
+  --provider    Provider id (openai, openrouter, nvidia, groq, deepseek, ollama, etc.)
+  --model       Model id
+  --base-url    Optional OpenAI-compatible API base URL
+  --api-key-env Environment variable name holding the provider key
+  --cwd         Workspace directory
+  --effect      read_only | reversible_local_write | external_message | phone_call
 
-Examples:
-  node max.mjs setup
-  node max.mjs doctor
-  node max.mjs chat --kind research --module hybrid "Research this topic"\n  node max.mjs chat --kind coding --module aurotrone --model provider/model "Inspect code"
-  node max.mjs agents
-  node max.mjs capabilities
-  node max.mjs aurotrone --help
-  node max.mjs kunomax --help
-
-MAX keeps provider credentials in the relevant native module configuration or environment.
-It does not invent, copy or expose credentials. External effects remain approval-gated.`);
+Provider credentials are read from environment variables; MAX never invents or commits secrets.
+A single MAX agent loop owns planning, tool dispatch, memory, approvals and task state.`);
 }
 
 async function loadRootEnv() {
@@ -186,74 +163,53 @@ function atLeast(actual, minimum) {
 async function doctor() {
   await loadRootEnv();
   const config = await loadConfig();
-  const modules = await inspectNativeModules(config);
   const checks = [];
   const node = versionTuple(process.versions.node);
   checks.push({
     name: "Node.js >= 26.1.0",
     ok: Boolean(node && atLeast(node, [26, 1, 0])),
-    detail: process.versions.node,
+    detail: process.versions.node
   });
   checks.push({
-    name: "pnpm",
-    ok: commandAvailable("pnpm", ["--version"]),
-    detail: "Required for Aurotrone and the Kunomax Node workspace.",
+    name: "MAX example configuration",
+    ok: Boolean(config.runtime && config.modelRouting && config.memory),
+    detail: "Root config is readable."
   });
   checks.push({
-    name: "uv",
-    ok: commandAvailable(config.modules?.kunomax?.uvCommand ?? "uv", ["--version"]),
-    detail: "Required by the recommended Kunomax Python setup.",
+    name: "Persistent data directory",
+    ok: await fileExists(path.join(ROOT, ".max-data")) || await canCreateDataDirectory(),
+    detail: path.join(ROOT, ".max-data")
   });
-
-  for (const module of modules) {
-    checks.push({
-      name: `${module.name} source and manifest`,
-      ok: module.sourcePresent && module.manifestPresent,
-      detail: module.root,
-    });
-    checks.push({
-      name: `${module.name} dependencies installed`,
-      ok: module.dependencyReady,
-      detail: module.dependencyReady ? "Dependency directory found." : "Run node max.mjs install.",
-    });
-  }
-
-  const pythonCommand = config.modules?.kunomax?.pythonCommand ?? "python";
-  const usesUv = config.modules?.kunomax?.useUv !== false;
-  const pythonOkay = usesUv
-    ? commandAvailable(config.modules?.kunomax?.uvCommand ?? "uv", ["--version"])
-    : commandAvailable(pythonCommand, ["--version"]);
-  checks.push({
-    name: usesUv ? "Kunomax Python manager (uv)" : "Python interpreter",
-    ok: pythonOkay,
-    detail: pythonOkay
-      ? (usesUv ? "uv is available; project targets Python 3.14." : `Available via ${pythonCommand}.`)
-      : (usesUv ? "Install uv; it will resolve the project Python 3.14 from .python-version." : `Configure Python 3.14; command checked: ${pythonCommand}.`),
-  });
-
   const routes = Object.values(config.modelRouting?.routes ?? {}).flat();
+  const routeReady = routes.some((route) => route && route.provider && route.model) ||
+    (config.modelRouting?.defaultProvider && config.modelRouting?.defaultModel);
   checks.push({
-    name: "Model route configured",
-    ok: routes.some((route) => route && route.module && route.provider && route.model),
-    detail: "Add at least one provider/model route in config/max.json.",
-    warning: true,
+    name: "Provider/model route",
+    ok: Boolean(routeReady),
+    detail: "Configure at least one route in config/max.json.",
+    warning: true
   });
   checks.push({
     name: "MAX API tokens",
     ok: Boolean(process.env.MAX_API_TOKEN && process.env.MAX_OWNER_TOKEN),
-    detail: "Run node max.mjs setup if the local API tokens are missing.",
-    warning: true,
+    detail: "Run node max.mjs setup if local API tokens are missing.",
+    warning: true
   });
-
-  console.log("MAX v2 doctor\n");
   for (const check of checks) {
     const status = check.ok ? "OK" : check.warning ? "WARN" : "MISSING";
-    console.log(`[${status}] ${check.name} — ${check.detail}`);
+    console.log("[" + status + "] " + check.name + " — " + check.detail);
   }
   const blockers = checks.filter((check) => !check.ok && !check.warning);
   const warnings = checks.filter((check) => !check.ok && check.warning);
-  console.log(`\n${checks.length - blockers.length - warnings.length} checks passed; ${blockers.length} blockers; ${warnings.length} warnings.`);
+  console.log("\n" + (checks.length - blockers.length - warnings.length) + " checks passed; " + blockers.length + " blockers; " + warnings.length + " warnings.");
   if (blockers.length) process.exitCode = 1;
+}
+
+async function canCreateDataDirectory() {
+  try {
+    await mkdir(path.join(ROOT, ".max-data"), { recursive: true, mode: 0o700 });
+    return true;
+  } catch { return false; }
 }
 
 function runInteractive(command, args, cwd) {
@@ -274,37 +230,25 @@ function runInteractive(command, args, cwd) {
 }
 
 async function install() {
-  const steps = [
-    { name: "Aurotrone Node dependencies", command: "pnpm", args: ["install", "--frozen-lockfile"], cwd: AUROTRONE_ROOT },
-    { name: "Kunomax Node workspace dependencies", command: "pnpm", args: ["install", "--frozen-lockfile"], cwd: KUNOMAX_ROOT },
-    { name: "Kunomax Python dependencies", command: "uv", args: ["sync", "--frozen"], cwd: KUNOMAX_ROOT },
-  ];
-  for (const step of steps) {
-    console.log(`\n==> ${step.name}`);
-    const code = await runInteractive(step.command, step.args, step.cwd);
-    if (code !== 0) {
-      process.exitCode = code;
-      console.error(`Stopped after failure in: ${step.name}`);
-      return;
-    }
-  }
-  console.log("\nBoth incorporated modules have completed their dependency installation commands.");
+  await mkdir(path.join(ROOT, ".max-data"), { recursive: true, mode: 0o700 });
+  console.log("MAX uses one root project. There are no duplicated upstream runtimes to install.");
+  console.log("Install the root package dependencies with: pnpm install");
 }
 
 function parseChatArgs(args) {
   const options = { kind: "general", effect: "read_only" };
   const prompt = [];
+  const valueFlags = new Set(["--prompt", "--kind", "--provider", "--model", "--base-url", "--api-key-env", "--cwd", "--effect"]);
   for (let index = 0; index < args.length; index += 1) {
     const item = args[index];
-    if (item === "--prompt" || item === "--kind" || item === "--module" ||
-        item === "--provider" || item === "--model" || item === "--cwd" || item === "--effect") {
-      const key = item.slice(2);
+    if (valueFlags.has(item)) {
       const value = args[index + 1];
-      if (!value || value.startsWith("--")) throw new Error(`Missing value for ${item}.`);
+      if (!value || value.startsWith("--")) throw new Error("Missing value for " + item + ".");
+      const key = item.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
       options[key] = value;
       index += 1;
     } else if (item.startsWith("--")) {
-      throw new Error(`Unknown chat option: ${item}.`);
+      throw new Error("Unknown chat option: " + item + ".");
     } else {
       prompt.push(item);
     }
@@ -316,32 +260,19 @@ function parseChatArgs(args) {
 }
 
 function routeForChat(config, options) {
-  const configured = Array.isArray(config.modelRouting?.routes?.[options.kind])
-    ? config.modelRouting.routes[options.kind]
-    : [];
-  if (options.module === "hybrid") {
-    const hybrid = configured.find((item) => item?.module === "hybrid");
-    if (!hybrid) {
-      throw new Error("No MAX Hybrid route is configured for " + options.kind + ". Add both native engine routes and a synthesis route in config/max.json.");
-    }
-    return hybrid;
-  }
-
-  const preferredModule = options.module === "auto" ? undefined : options.module;
-  const existing = (!preferredModule
-    ? configured.find((item) => item?.module === "hybrid") ?? configured.find((item) => item?.module !== "hybrid")
-    : configured.find((item) => item?.module === preferredModule)) ?? resolveModelRoute(options.kind, config.modelRouting);
-  if (!preferredModule && existing?.module === "hybrid") return existing;
+  const existing = resolveModelRoute(options.kind, config.modelRouting);
   const model = options.model ?? existing?.model;
-  const module = preferredModule ?? existing?.module ?? "aurotrone";
-  if (!model) {
-    throw new Error("No model supplied and no model route is configured. Add a route in config/max.json or pass --model provider/model.");
+  const provider = options.provider ?? existing?.provider ??
+    (typeof model === "string" && model.includes("/") ? model.split("/")[0] : undefined);
+  if (!provider || !model) {
+    throw new Error("No provider/model route supplied. Configure modelRouting or pass --provider and --model.");
   }
-
-  let provider = options.provider ?? existing?.provider;
-  if (!provider && model.includes("/")) provider = model.split("/")[0];
-  if (!provider) throw new Error("Provider is required. Use --provider or provider/model format.");
-  return { module, provider, model, baseUrl: existing?.baseUrl };
+  return {
+    provider,
+    model: model.includes("/") && model.split("/")[0].toLowerCase() === provider.toLowerCase() ? model.split("/").slice(1).join("/") : model,
+    baseUrl: options.baseUrl ?? existing?.baseUrl,
+    apiKeyEnv: options.apiKeyEnv ?? existing?.apiKeyEnv
+  };
 }
 
 async function chat(args) {
@@ -349,44 +280,17 @@ async function chat(args) {
   const options = parseChatArgs(args);
   const config = await loadConfig();
   const route = routeForChat(config, options);
-  config.runtime ??= {};
   if (options.cwd) config.runtime.workspaceRoot = path.resolve(options.cwd);
-  config.modelRouting ??= {};
-  config.modelRouting.routes ??= {};
-  const current = Array.isArray(config.modelRouting.routes[options.kind])
-    ? config.modelRouting.routes[options.kind]
-    : [];
-  config.modelRouting.routes[options.kind] = [
-    route,
-    ...current.filter((item) => item?.module !== route.module || item?.model !== route.model),
-  ];
-
-  const auditPath = process.env.MAX_AUDIT_PATH
-    ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH)
-    : path.join(ROOT, ".max-data", "audit.jsonl");
-  const memory = createMemoryStore({
-    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
-    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
-    retentionDays: config.memory?.retentionDays ?? 365,
-  });
-  const orchestrator = new MaxOrchestrator({
-    config,
-    modules: createIntegratedModuleMap(config),
-    approvals: new ApprovalRegistry(),
-    audit: createAuditLogger(auditPath),
-    memory,
-  });
-  const result = await orchestrator.execute({
+  const runtime = await createMaxRuntime({ root: ROOT, config });
+  const result = await runtime.orchestrator.execute({
     kind: options.kind,
     effect: options.effect,
     prompt: options.prompt,
-    metadata: { executionMode: options.module ?? "auto" },
+    target: ""
   });
-
   console.log(JSON.stringify(result, null, 2));
   if (result.status !== "completed") process.exitCode = 1;
 }
-
 async function memoryCommand(args) {
   await loadRootEnv();
   const config = await loadConfig();
@@ -411,12 +315,9 @@ async function memoryCommand(args) {
     }
   }
 
-  const memory = createMemoryStore({
-    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
-    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
-    retentionDays: config.memory?.retentionDays ?? 365,
-  });
-  const audit = createAuditLogger(path.join(ROOT, ".max-data", "audit.jsonl"));
+  const runtime = await createMaxRuntime({ root: ROOT, config });
+  const memory = runtime.memory;
+  const audit = runtime.audit;
 
   if (action === "remember") {
     const record = await memory.remember({
@@ -460,36 +361,11 @@ async function memoryCommand(args) {
 async function parallelCommand(args) {
   await loadRootEnv();
   const config = await loadConfig();
-  const jsonIndex = args.indexOf('--tasks-json');
-  if (jsonIndex < 0 || !args[jsonIndex + 1]) {
-    throw new Error('Usage: node max.mjs parallel --tasks-json \'{"tasks":[...]}\'');
-  }
-  let input;
-  try { input = JSON.parse(args[jsonIndex + 1]); }
-  catch { throw new Error('--tasks-json must contain valid JSON.'); }
-  const auditPath = process.env.MAX_AUDIT_PATH
-    ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH)
-    : path.join(ROOT, '.max-data', 'audit.jsonl');
-  const memory = createMemoryStore({
-    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
-    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
-    retentionDays: config.memory?.retentionDays ?? 365,
-  });
-  const orchestrator = new MaxOrchestrator({
-    config,
-    modules: createIntegratedModuleMap(config),
-    approvals: new ApprovalRegistry(),
-    audit: createAuditLogger(auditPath),
-    memory,
-  });
-  const coordinator = new MaxAgentCoordinator({
-    orchestrator,
-    maxChildAgents: config.budgets?.maxChildAgents ?? 4,
-    maxConcurrentTasks: config.runtime?.maxConcurrentTasks ?? 3,
-  });
-  const result = await coordinator.executeParallel(input);
+  const input = parseJsonFlag(args, "--tasks-json");
+  const runtime = await createMaxRuntime({ root: ROOT, config });
+  const result = await runtime.coordinator.executeParallel(input);
   console.log(JSON.stringify(result, null, 2));
-  if (result.status !== 'completed') process.exitCode = 1;
+  if (result.status !== "completed") process.exitCode = 1;
 }
 function parseJsonFlag(args, flag) {
   const index = args.indexOf(flag);
@@ -512,32 +388,14 @@ async function planCommand(args, shouldExecute = false) {
     console.log(JSON.stringify({ plan }, null, 2));
     return;
   }
-  const memory = createMemoryStore({
-    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
-    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
-    retentionDays: config.memory?.retentionDays ?? 365,
-  });
-  const orchestrator = new MaxOrchestrator({
-    config,
-    modules: createIntegratedModuleMap(config),
-    approvals: new ApprovalRegistry(),
-    audit: createAuditLogger(path.join(ROOT, ".max-data", "audit.jsonl")),
-    memory,
-  });
-  const coordinator = new MaxAgentCoordinator({
-    orchestrator,
-    maxChildAgents: config.budgets?.maxChildAgents ?? 4,
-    maxConcurrentTasks: config.runtime?.maxConcurrentTasks ?? 3,
-  });
-  const result = await executePlan(plan, coordinator);
+  const runtime = await createMaxRuntime({ root: ROOT, config });
+  const result = await executePlan(plan, runtime.coordinator);
   console.log(JSON.stringify(result, null, 2));
   if (result.status !== "completed") process.exitCode = 1;
 }
-
 async function tasksCommand(args) {
-  const ledger = new TaskLedger({
-    filePath: path.join(ROOT, ".max-data", "task-ledger.jsonl")
-  });
+  const config = await loadConfig();
+  const ledger = (await createMaxRuntime({ root: ROOT, config })).ledger;
   const action = args[0] ?? "list";
   const records = action === "recoverable"
     ? await ledger.recoverable()
@@ -547,13 +405,9 @@ async function tasksCommand(args) {
   if (!records) throw new Error("Usage: node max.mjs tasks list|recoverable [--status <status>]");
   console.log(JSON.stringify({ tasks: records }, null, 2));
 }
-
 async function skillsCommand(args) {
   const config = await loadConfig();
-  const registry = new SkillsRegistry({
-    rootPath: path.join(ROOT, ".max-data", "skills-registry"),
-    config
-  });
+  const registry = (await createMaxRuntime({ root: ROOT, config })).skills;
   const [action, ...rest] = args;
   const getValue = (flag) => {
     const index = rest.indexOf(flag);
@@ -591,27 +445,6 @@ async function skillsCommand(args) {
   throw new Error("Usage: node max.mjs skills list|propose|promote|rollback ...");
 }
 
-async function passthroughAurotrone(args) {
-  return runInteractive(
-    process.execPath,
-    [path.join(AUROTRONE_ROOT, "aurotrone.mjs"), ...args],
-    process.cwd(),
-  );
-}
-
-async function passthroughKunomax(args) {
-  const config = await loadConfig();
-  const uv = config.modules?.kunomax?.uvCommand ?? "uv";
-  return runInteractive(
-    uv,
-    ["run", "--project", KUNOMAX_ROOT, "--frozen", "kunomax", ...args],
-    process.cwd(),
-  );
-}
-
-async function startGateway() {
-  return passthroughAurotrone(["gateway", "run"]);
-}
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
@@ -640,20 +473,7 @@ async function main() {
   if (command === "tasks") return tasksCommand(args);
   if (command === "skills") return skillsCommand(args);
   if (command === "gateway") {
-    await loadRootEnv();
-    const code = await startGateway();
-    if (code !== 0) process.exitCode = code;
-    return;
-  }
-  if (command === "aurotrone") {
-    const code = await passthroughAurotrone(args);
-    if (code !== 0) process.exitCode = code;
-    return;
-  }
-  if (command === "kunomax") {
-    const code = await passthroughKunomax(args);
-    if (code !== 0) process.exitCode = code;
-    return;
+    throw new Error("Messaging gateway adapters are being consolidated into MAX; use the MAX API/dashboard for local tasks in this build.");
   }
   throw new Error(`Unknown command: ${command}`);
 }
