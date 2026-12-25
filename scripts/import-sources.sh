@@ -52,7 +52,10 @@ clone_one() {
     --exclude='coverage/' \
     --exclude='.env' \
     --exclude='.env.local' \
-    --exclude='.env.*.local' \
+    --include='.env.example' \
+    --include='.env.sample' \
+    --include='.env.template' \
+    --exclude='.env.*' \
     --exclude='*.pyc' \
     --exclude='.DS_Store' \
     "$checkout/" "$destination/"
