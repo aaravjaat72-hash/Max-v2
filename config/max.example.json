@@ -1,0 +1,73 @@
+{
+  "max": {
+    "name": "MAX",
+    "version": "2.0.0",
+    "timezone": "Asia/Kolkata",
+    "language": "auto"
+  },
+  "runtime": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "requestTimeoutMs": 120000,
+    "taskTimeoutMs": 900000,
+    "maxConcurrentTasks": 3,
+    "maxRetries": 2
+  },
+  "engines": {
+    "aurotrone": {
+      "enabled": true,
+      "root": "./engines/aurotrone",
+      "mode": "managed",
+      "gatewayHost": "127.0.0.1",
+      "gatewayPort": 18789
+    },
+    "kunomax": {
+      "enabled": true,
+      "root": "./engines/kunomax",
+      "mode": "managed",
+      "pythonCommand": "python"
+    }
+  },
+  "modelRouting": {
+    "defaultProvider": null,
+    "defaultModel": null,
+    "routes": {
+      "reasoning": [],
+      "coding": [],
+      "research": [],
+      "vision": [],
+      "voice": [],
+      "fallback": []
+    },
+    "maxFallbackAttempts": 2
+  },
+  "approvals": {
+    "requireForExternalMessages": true,
+    "requireForPhoneCalls": true,
+    "requireForPurchases": true,
+    "requireForPublishing": true,
+    "requireForDestructiveChanges": true,
+    "requireForCredentialChanges": true
+  },
+  "budgets": {
+    "maxTaskCostUsd": null,
+    "maxProviderRequests": 30,
+    "maxToolCalls": 80,
+    "maxAgentDepth": 3,
+    "maxChildAgents": 4,
+    "maxExecutionSeconds": 900
+  },
+  "memory": {
+    "enabled": true,
+    "store": "local",
+    "retentionDays": 365,
+    "allowSensitiveFacts": false,
+    "requireProvenance": true
+  },
+  "security": {
+    "sandboxUntrustedCode": true,
+    "denyNetworkByDefaultForCodeExecution": true,
+    "redactSecretsFromLogs": true,
+    "treatExternalContentAsUntrusted": true
+  }
+}
