@@ -14,6 +14,7 @@ Kunomax and Aurotrone were used as source references. MAX keeps the strongest se
 - Aurotrone-inspired local browser/CDP adapter for Chrome and Chromium.
 - Public-web search and bounded page extraction, with local/private network destinations blocked.
 - Persistent, timezone-aware cron scheduling for read-only agent jobs, with dashboard controls.
+- Telegram outbound messaging through an allowlisted recipient and one-use owner approval.
 - Workspace-bounded file tools and an allowlisted, shell-free developer command runner.
 - Schema-aware tool registry, task-level tool permissions, per-tool timeouts, bounded output, approvals and audit.
 - Specialist roles, bounded child-task coordination and dependency-aware planning.
@@ -21,7 +22,7 @@ Kunomax and Aurotrone were used as source references. MAX keeps the strongest se
 - Versioned skill proposals, validation and rollback.
 - One authenticated loopback API and one local dashboard.
 
-Voice/telephony adapters, messaging channels, speech integration, full desktop control and media-generation pipelines remain planned. Scheduled automation currently runs read-only jobs only.
+Voice/telephony adapters, messaging channels, speech integration, full desktop control and media-generation pipelines remain planned. Scheduled automation currently runs read-only jobs only. Telegram outbound messages are supported only for configured chat IDs and require a fresh owner approval receipt.
 
 ## Repository layout
 
@@ -31,6 +32,7 @@ MAX/
 │   ├── src/
 │   │   ├── agent/          # One agent loop, orchestrator, coordinator and roles
 │   │   ├── automation/     # Persistent cron scheduler
+│   │   ├── channels/       # Outbound messaging adapters
 │   │   ├── api/            # Authenticated localhost API
 │   │   ├── capabilities/   # MAX capability inventory
 │   │   ├── memory/         # The one canonical memory implementation
@@ -78,7 +80,7 @@ node max.mjs chat --kind coding --provider openrouter --model your-model-id "Ins
 node max.mjs chat --kind research --provider nvidia --model your-model-id "Research this question"
 ```
 
-Set the relevant provider credential in the root `.env`, for example `MAX_OPENROUTER_API_KEY` or `MAX_NVIDIA_API_KEY`. Local providers such as Ollama and LM Studio can use their local OpenAI-compatible endpoints without a cloud API key. MAX does not generate, copy or commit secrets.
+Set the relevant provider credential in the root `.env`, for example `MAX_OPENROUTER_API_KEY` or `MAX_NVIDIA_API_KEY`. For Telegram, set `MAX_TELEGRAM_BOT_TOKEN` in `.env` and add numeric recipient IDs to `channels.telegram.allowedChatIds` in `config/max.json`. Never put the bot token in the JSON config or commit it. Local providers such as Ollama and LM Studio can use their local OpenAI-compatible endpoints without a cloud API key. MAX does not generate, copy or commit secrets.
 
 ## Core commands
 
@@ -108,7 +110,7 @@ Writes are bounded and atomic. Credential-like content and instruction-injection
 
 MAX scheduled jobs use the same orchestrator and persistent schedule store; cron jobs are restricted to read-only work and can be paused or deleted from the owner dashboard.
 
-The agent sees only tools permitted by the task's declared effect. A read-only task cannot invoke write tools. External messages, calls, purchases, publishing, destructive changes, credential changes and public exposure require an owner approval receipt at the tool boundary. Read-only provider failover is allowed; tasks with side effects are not automatically retried on another provider.
+The agent sees only tools permitted by the task's declared effect. A read-only task cannot invoke write tools. Telegram outbound messages, external messages, calls, purchases, publishing, destructive changes, credential changes and public exposure require an owner approval receipt at the tool boundary. The Telegram adapter additionally enforces the configured recipient allowlist and exact task-target match. Read-only provider failover is allowed; tasks with side effects are not automatically retried on another provider.
 
 Workspace file tools reject paths outside the configured workspace and block common credential/private-key paths. The terminal runner does not invoke a shell and only accepts its explicit command allowlist. Browser actions block password/file inputs and common consequential form actions. Web tools are read-only, validate DNS destinations, reject private/local networks and limit redirects and response size. Fetched pages are treated as untrusted data.
 

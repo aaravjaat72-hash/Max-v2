@@ -26,6 +26,7 @@ const CAPABILITIES = Object.freeze([
   { id: "messaging-channels", label: "Messaging channels and gateway adapters", area: "communications", integration: "planned", sourcePaths: ["max-core/src/channels/gateway.mjs"] },
   { id: "speech", label: "Speech transcription and text-to-speech adapters", area: "communications", integration: "planned", sourcePaths: ["max-core/src/voice/speech.mjs"] },
   { id: "scheduling", label: "Persistent timezone-aware cron schedules for read-only agent tasks", area: "automation", integration: "native", sourcePaths: ["max-core/src/automation/scheduler.mjs"] }
+  { id: "telegram-messaging", label: "Allowlisted Telegram outbound messages through one-use owner approvals", area: "communications", integration: "native", sourcePaths: ["max-core/src/channels/telegram.mjs"] },
 ]);
 
 export function listCapabilities({ area } = {}) {

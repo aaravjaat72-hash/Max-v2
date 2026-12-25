@@ -34,7 +34,7 @@ The following overlaps are deliberately implemented once inside MAX rather than 
 - planning and specialist-role coordination;
 - skill proposal/promotion/rollback;
 - Public-web search and bounded page extraction with outbound destination validation.
-- Persistent cron scheduling implemented natively within MAX.
+- Persistent cron scheduling implemented natively within MAX.\n- Telegram outbound messaging integrated as an approval-gated MAX tool.
 - API, dashboard, audit and persistent task state.
 
 Where neither source implementation was a clear fit for MAX's single-runtime design, the component is MAX-authored instead of bringing in another full subsystem.

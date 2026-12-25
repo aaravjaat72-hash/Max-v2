@@ -123,6 +123,7 @@ async function setup() {
       "# Local MAX secrets. This file is ignored by Git.",
       `MAX_API_TOKEN=${apiToken}`,
       `MAX_OWNER_TOKEN=${ownerToken}`,
+      "MAX_TELEGRAM_BOT_TOKEN=",
       "MAX_AUDIT_PATH=.max-data/audit.jsonl",
       "",
     ].join("\n");

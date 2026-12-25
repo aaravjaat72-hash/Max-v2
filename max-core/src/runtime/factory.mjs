@@ -16,6 +16,7 @@ import { registerMemoryTools } from "../tools/memory/tools.mjs";
 import { registerBrowserTools } from "../tools/browser/tools.mjs";
 import { registerWebTools } from "../tools/web/research.mjs";
 import { MaxScheduler } from "../automation/scheduler.mjs";
+import { registerTelegramTools } from "../channels/telegram.mjs";
 
 export async function createMaxRuntime({ root, config } = {}) {
   if (!root || !config) throw new TypeError("MAX runtime factory requires root and config.");
@@ -45,6 +46,7 @@ export async function createMaxRuntime({ root, config } = {}) {
   registerMemoryTools({ registry: toolRegistry, memory });
   registerBrowserTools({ registry: toolRegistry, config });
   registerWebTools({ registry: toolRegistry, config });
+  registerTelegramTools({ registry: toolRegistry, config });
 
   toolRegistry.register({
     id: "max.capabilities.list",

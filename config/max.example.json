@@ -1,7 +1,7 @@
 {
   "max": {
     "name": "MAX",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "timezone": "Asia/Kolkata",
     "language": "auto"
   },
@@ -50,6 +50,11 @@
   },
   "scheduler": {
     "intervalMs": 10000
+  },
+  "channels": {
+    "telegram": {
+      "allowedChatIds": []
+    }
   },
   "approvals": {
     "requireForExternalMessages": true,

@@ -16,6 +16,8 @@ const REQUIRED = [
   "max-core/src/tools/browser/cdp.mjs",
   "max-core/src/tools/web/research.mjs",
   "max-core/src/automation/scheduler.mjs",
+  "max-core/src/channels/telegram.mjs",
+  "max-core/test/channels/telegram.test.mjs",
   "max-core/test/automation/scheduler.test.mjs",
   "max-core/test/tools/web-research.test.mjs",
   "max-core/src/runtime/factory.mjs",

@@ -28,6 +28,7 @@ max-core/src/
 │   └── roster.mjs
 ├── api/server.mjs
 ├── automation/scheduler.mjs
+├── channels/telegram.mjs
 ├── capabilities/catalog.mjs
 ├── memory/
 │   ├── store.mjs
@@ -65,6 +66,7 @@ Tests mirror these feature areas under `max-core/test/`. CLI, API and dashboard 
 | Tools | One MAX schema-aware registry | One permission boundary, concurrency limit, timeout and audit path |
 | Web research | MAX-native read-only search and page extraction | Public destinations, pinned validated DNS addresses, redirect checks and bounded responses |
 | Scheduling | MAX-native persistent cron scheduler | Timezone-aware, owner-managed, read-only task runs through the canonical orchestrator |
+| Telegram | MAX-native outbound Bot API adapter | Exact recipient allowlist, task-target match and one-use external-message approval |
 | Planning/roles | MAX-native planner and bounded specialist coordinator | Keep a single task and session model |
 | Skills | MAX-native versioned skill registry | Validation, controlled promotion and rollback |
 | API/UI | MAX-native localhost API and dashboard | One interface and one lifecycle |
@@ -86,7 +88,7 @@ The model only receives tool definitions allowed by the task effect. The registr
 
 Workspace tools are rooted inside the configured workspace and block common secret/private-key paths. The terminal adapter uses a fixed executable allowlist, no shell, bounded arguments/output and timeouts. The browser adapter connects only to a local Chrome/Chromium DevTools endpoint and limits browser navigation to HTTP(S). Public web tools resolve and validate destination IPs, pin validated addresses for each request, reject private/local destinations and non-standard ports, revalidate redirects, and cap response size. Extracted web content is untrusted data.
 
-Protected actions are checked at the tool boundary. An approval receipt is bound to task ID, effect and target and is single-use. This avoids a general task approval being reused for a different target or operation.
+Telegram sends are routed through the same registry and require the `external_message` effect, an exact target match and a one-use owner approval receipt. Only chat IDs listed in local config are accepted.\n\nProtected actions are checked at the tool boundary. An approval receipt is bound to task ID, effect and target and is single-use. This avoids a general task approval being reused for a different target or operation.
 
 ## Runtime and persistence
 

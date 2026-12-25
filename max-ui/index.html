@@ -67,7 +67,7 @@
           <label>Task instructions<textarea id="taskPrompt" rows="6" placeholder="Describe the outcome you need. Include relevant files, constraints and what a successful result looks like." required></textarea></label>
           <div class="form-row">
             <label>Task type<select id="taskKind"><option>general</option><option>reasoning</option><option>coding</option><option>research</option><option>vision</option><option>voice</option><option>automation</option></select></label>
-            <label>Action level<select id="taskEffect"><option value="read_only">Read only</option><option value="reversible_local_write">Local file changes</option><option value="external_message" disabled>External message — planned</option><option value="phone_call" disabled>Phone call — planned</option><option value="publish" disabled>Publish content — planned</option><option value="destructive_change" disabled>Destructive change — planned</option></select></label>
+            <label>Action level<select id="taskEffect"><option value="read_only">Read only</option><option value="reversible_local_write">Local file changes</option><option value="external_message">Telegram message — owner approval</option><option value="phone_call" disabled>Phone call — planned</option><option value="publish" disabled>Publish content — planned</option><option value="destructive_change" disabled>Destructive change — planned</option></select></label>
           </div>
           <div class="form-row">
             <label>Model provider<input id="taskProvider" value="openrouter" placeholder="openrouter, nvidia, groq, ollama"></label>
