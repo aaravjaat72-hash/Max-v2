@@ -120,15 +120,15 @@ export function createMemoryStore({
       const safeLimit = Math.max(1, Math.min(100, Number(limit) || 20));
       const cutoff = Date.now() - retentionMs;
       const records = await readRecords(absolutePath);
-      const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+      const stopWords = new Set(["the", "and", "for", "with", "that", "this", "from", "into", "about", "what", "when", "where", "how", "are", "was", "were", "you", "your"]);
+      const tokens = [...new Set(normalizedQuery.split(/\s+/).filter((token) => token.length > 2 && !stopWords.has(token)))];
 
       return records
-        .filter((record) => {
+        .map((record) => {
           const created = Date.parse(record.createdAt ?? "");
-          if (Number.isFinite(created) && created < cutoff) return false;
-          if (type && record.type !== type) return false;
-          if (project && record.project !== project) return false;
-          if (!tokens.length) return true;
+          if (Number.isFinite(created) && created < cutoff) return null;
+          if (type && record.type !== type) return null;
+          if (project && record.project !== project) return null;
           const haystack = [
             record.content,
             record.type,
@@ -136,10 +136,16 @@ export function createMemoryStore({
             record.project,
             ...(Array.isArray(record.tags) ? record.tags : []),
           ].join(" ").toLowerCase();
-          return tokens.every((token) => haystack.includes(token));
+          const score = tokens.length
+            ? tokens.reduce((total, token) => total + (haystack.includes(token) ? 1 : 0), 0)
+            : 0;
+          if (tokens.length && score === 0) return null;
+          return { record, score };
         })
-        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-        .slice(0, safeLimit);
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score || String(b.record.createdAt).localeCompare(String(a.record.createdAt)))
+        .slice(0, safeLimit)
+        .map(({ record }) => record);
     },
 
     async exportAll({ limit = 5_000 } = {}) {
