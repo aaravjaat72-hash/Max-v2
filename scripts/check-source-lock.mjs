@@ -56,6 +56,9 @@ try {
       cwd: root,
       encoding: "utf8"
     }).trim();
+    if (entry.source_tree.toLowerCase() !== entry.destination_tree.toLowerCase()) {
+      throw new Error(name + " source/destination tree SHAs differ; imported files are not an exact source snapshot.");
+    }
     if (actualTree.toLowerCase() !== entry.destination_tree.toLowerCase()) {
       throw new Error(name + " destination tree mismatch: lock says " + entry.destination_tree + ", Git contains " + actualTree);
     }
