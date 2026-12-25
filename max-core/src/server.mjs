@@ -14,6 +14,9 @@ import { TaskLedger } from "./task-ledger.mjs";
 import { SkillsRegistry } from "./skills-registry.mjs";
 import { inspectCapabilities } from "./capability-catalog.mjs";
 import { createPlan, executePlan } from "./planner.mjs";
+import { createAdvancedMemory } from "./advanced-memory.mjs";
+import { MaxToolRegistry } from "./tool-registry.mjs";
+import { listAgentRoles } from "./agent-roster.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DEFAULT_CONFIG = path.join(ROOT, "config", "max.json");
@@ -128,7 +131,7 @@ async function main() {
     allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
     retentionDays: config.memory?.retentionDays ?? 365,
   });
-  const orchestrator = new MaxOrchestrator({ config, modules, approvals, audit, memory });
+  const orchestrator = new MaxOrchestrator({ config, modules, approvals, audit, memory: advancedMemory });
   const coordinator = new MaxAgentCoordinator({
     orchestrator,
     maxChildAgents: config.budgets?.maxChildAgents ?? 4,
@@ -142,6 +145,38 @@ async function main() {
   const skills = new SkillsRegistry({
     rootPath: path.join(ROOT, ".max-data", "skills-registry"),
     config
+  });
+  const advancedMemory = createAdvancedMemory({ store: memory });
+  const toolRegistry = new MaxToolRegistry({
+    approvals,
+    audit,
+    maxConcurrent: config.tools?.maxConcurrent ?? 4,
+    defaultTimeoutMs: config.tools?.defaultTimeoutMs ?? 30_000
+  });
+  toolRegistry.register({
+    id: "max.capabilities.list",
+    description: "List incorporated MAX, Aurotrone and Kunomax capabilities.",
+    effect: "read_only",
+    handler: async () => inspectCapabilities()
+  });
+  toolRegistry.register({
+    id: "max.agents.list",
+    description: "List MAX specialist roles and capability permissions.",
+    effect: "read_only",
+    handler: async () => listAgentRoles()
+  });
+  toolRegistry.register({
+    id: "max.modules.health",
+    description: "Inspect the status of the two local source modules.",
+    effect: "read_only",
+    handler: async () => inspectNativeModules(config)
+  });
+  toolRegistry.register({
+    id: "max.memory.recall",
+    description: "Recall scoped MAX memory with relevance ordering.",
+    effect: "read_only",
+    validate: (input) => input && typeof input === "object" && !Array.isArray(input),
+    handler: async (input) => advancedMemory.recall(input)
   });
 
   const server = http.createServer(async (request, response) => {
@@ -177,6 +212,34 @@ async function main() {
         }
         const modules = await inspectNativeModules(config);
         return sendJson(response, 200, { modules });
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/agents") {
+        if (!authorized(request, apiToken)) return sendJson(response, 401, { error: "Unauthorized." });
+        return sendJson(response, 200, { agents: listAgentRoles() });
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/tools") {
+        if (!authorized(request, apiToken)) return sendJson(response, 401, { error: "Unauthorized." });
+        return sendJson(response, 200, { tools: toolRegistry.list() });
+      }
+
+      const toolMatch = url.pathname.match(/^\\/v1\\/tools\\/([^/]+)$/);
+      if (request.method === "POST" && toolMatch) {
+        if (!authorized(request, apiToken)) return sendJson(response, 401, { error: "Unauthorized." });
+        const body = await readJsonBody(request);
+        try {
+          const result = await toolRegistry.invoke(decodeURIComponent(toolMatch[1]), body.input ?? {}, {
+            taskId: body.taskId,
+            target: body.target,
+            approvalId: body.approvalId
+          });
+          return sendJson(response, 200, result);
+        } catch (error) {
+          if (error.approvalRequired) return sendJson(response, 202, { status: "approval_required", error: error.message });
+          if (error.code === "TOOL_CAPACITY") return sendJson(response, 429, { error: error.message });
+          return sendJson(response, 400, { error: error.message });
+        }
       }
 
       if (request.method === "GET" && url.pathname === "/v1/capabilities") {
@@ -293,6 +356,25 @@ async function main() {
         return sendJson(response, 200, await skills.readActive(name));
       }
 
+      if (request.method === "GET" && url.pathname === "/v1/memory/recall") {
+        if (!authorized(request, apiToken)) return sendJson(response, 401, { error: "Unauthorized." });
+        const records = await advancedMemory.recall({
+          query: url.searchParams.get("query") ?? "",
+          scope: url.searchParams.get("scope") ?? undefined,
+          project: url.searchParams.get("project") ?? undefined,
+          sessionId: url.searchParams.get("sessionId") ?? undefined,
+          shareWithModelsOnly: url.searchParams.get("shareWithModelsOnly") === "true",
+          limit: Number(url.searchParams.get("limit") ?? 20)
+        });
+        return sendJson(response, 200, { records });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/memory/context") {
+        if (!authorized(request, apiToken)) return sendJson(response, 401, { error: "Unauthorized." });
+        const body = await readJsonBody(request);
+        return sendJson(response, 200, { context: await advancedMemory.buildContext(body) });
+      }
+
       if (request.method === "GET" && url.pathname === "/v1/memory") {
         if (!authorized(request, apiToken)) {
           return sendJson(response, 401, { error: "Unauthorized." });
@@ -319,7 +401,7 @@ async function main() {
           return sendJson(response, 401, { error: "Unauthorized." });
         }
         const body = await readJsonBody(request);
-        const record = await memory.remember(body);
+        const record = await advancedMemory.remember(body);
         await audit({
           event: "memory_recorded",
           taskId: body.taskId ?? null,
