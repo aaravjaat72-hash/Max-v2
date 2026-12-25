@@ -91,6 +91,10 @@ clone_one() {
     echo "Could not calculate imported tree hash for $name." >&2
     return 7
   fi
+  if [[ "$destination_tree" != "$source_tree" ]]; then
+    echo "Source/destination Git tree mismatch for $name: source=$source_tree destination=$destination_tree" >&2
+    return 8
+  fi
 
   printf '%s %s %s %s\n' "$sha" "$expected_files" "$source_tree" "$destination_tree"
 }
