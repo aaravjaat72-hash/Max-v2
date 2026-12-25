@@ -6,6 +6,7 @@ on:
     paths:
       - "max.mjs"
       - "max-core/**"
+      - "max-ui/**"
       - "config/**"
       - "scripts/check-source-lock.mjs"
       - "UPSTREAMS.lock.json"
@@ -34,6 +35,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check max.mjs
+          node --check max-ui/app.js
           for file in max-core/src/*.mjs max-core/test/*.mjs; do
             node --check "$file"
           done
