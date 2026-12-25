@@ -10,6 +10,10 @@ import { createIntegratedModuleMap, inspectNativeModules } from "./native-runtim
 import { MaxOrchestrator } from "./orchestrator.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { MaxAgentCoordinator } from "./agent-coordinator.mjs";
+import { TaskLedger } from "./task-ledger.mjs";
+import { SkillsRegistry } from "./skills-registry.mjs";
+import { listCapabilities } from "./capability-catalog.mjs";
+import { createPlan, executePlan } from "./planner.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DEFAULT_CONFIG = path.join(ROOT, "config", "max.json");
@@ -124,6 +128,15 @@ async function main() {
     maxChildAgents: config.budgets?.maxChildAgents ?? 4,
     maxConcurrentTasks: config.runtime?.maxConcurrentTasks ?? 3,
   });
+  const ledger = new TaskLedger({
+    filePath: path.join(ROOT, ".max-data", "task-ledger.jsonl"),
+    maxEntries: config.budgets?.maxLedgerEntries ?? 5_000
+  });
+  await ledger.load();
+  const skills = new SkillsRegistry({
+    rootPath: path.join(ROOT, ".max-data", "skills-registry"),
+    config
+  });
 
   const server = http.createServer(async (request, response) => {
     try {
@@ -144,6 +157,120 @@ async function main() {
         }
         const modules = await inspectNativeModules(config);
         return sendJson(response, 200, { modules });
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/capabilities") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        return sendJson(response, 200, {
+          capabilities: listCapabilities(),
+          owners: ["max", "aurotrone", "kunomax"]
+        });
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/tasks/recoverable") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        return sendJson(response, 200, { tasks: await ledger.recoverable() });
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/tasks") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        return sendJson(response, 200, {
+          tasks: await ledger.list({
+            status: url.searchParams.get("status") ?? undefined,
+            limit: Number(url.searchParams.get("limit") ?? 100)
+          })
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/plans") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const body = await readJsonBody(request);
+        const plan = createPlan(body, { maxSteps: config.budgets?.maxPlanSteps ?? 16 });
+        return sendJson(response, 201, { plan });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/plans/execute") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const body = await readJsonBody(request);
+        const plan = createPlan(body, { maxSteps: config.budgets?.maxPlanSteps ?? 16 });
+        const result = await executePlan(plan, coordinator);
+        await audit({
+          event: "plan_executed",
+          taskId: plan.planId,
+          status: result.status,
+          total: result.total,
+          completed: result.completed,
+          failed: result.failed
+        });
+        return sendJson(response, mapTaskStatus(result.status), result);
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/skills/proposals") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        return sendJson(response, 200, {
+          proposals: await skills.listProposals({
+            status: url.searchParams.get("status") ?? undefined,
+            limit: Number(url.searchParams.get("limit") ?? 100)
+          })
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/skills/proposals") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const body = await readJsonBody(request);
+        const proposal = await skills.propose(body);
+        await audit({ event: "skill_proposed", taskId: proposal.id, status: "proposed" });
+        return sendJson(response, 201, { proposal });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/skills/promote") {
+        if (!authorized(request, ownerToken)) {
+          return sendJson(response, 401, { error: "Owner authorization required." });
+        }
+        const body = await readJsonBody(request);
+        const proposal = await skills.promote({
+          proposalId: body.proposalId,
+          validation: body.validation,
+          ownerAuthorized: true
+        });
+        await audit({ event: "skill_promoted", taskId: proposal.id, status: proposal.status });
+        return sendJson(response, 200, { proposal });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/skills/rollback") {
+        if (!authorized(request, ownerToken)) {
+          return sendJson(response, 401, { error: "Owner authorization required." });
+        }
+        const body = await readJsonBody(request);
+        const result = await skills.rollback({
+          name: body.name,
+          version: body.version,
+          ownerAuthorized: true
+        });
+        await audit({ event: "skill_rollback", status: "completed" });
+        return sendJson(response, 200, result);
+      }
+
+      if (request.method === "GET" && url.pathname.startsWith("/v1/skills/active/")) {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const name = decodeURIComponent(url.pathname.slice("/v1/skills/active/".length));
+        return sendJson(response, 200, await skills.readActive(name));
       }
 
       if (request.method === "GET" && url.pathname === "/v1/memory") {
@@ -224,8 +351,24 @@ async function main() {
           return sendJson(response, 401, { error: "Unauthorized." });
         }
         const body = await readJsonBody(request);
-        const result = await orchestrator.execute(body);
-        return sendJson(response, mapTaskStatus(result.status), result);
+        const saved = await ledger.create(body);
+        await ledger.transition(saved.taskId, "running");
+        try {
+          const result = await orchestrator.execute({ ...body, taskId: saved.taskId });
+          const ledgerStatus = result.status === "completed"
+            ? "completed"
+            : result.status === "approval_required"
+              ? "approval_required"
+              : "failed";
+          await ledger.transition(saved.taskId, ledgerStatus, {
+            error: result.message ?? result.error ?? "",
+            resultSummary: result.output ?? result.message ?? result.status
+          });
+          return sendJson(response, mapTaskStatus(result.status), result);
+        } catch (error) {
+          await ledger.transition(saved.taskId, "failed", { error: error.message });
+          throw error;
+        }
       }
 
       return sendJson(response, 404, { error: "Route not found." });
