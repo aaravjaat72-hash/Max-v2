@@ -2,142 +2,110 @@
 
 **MAX — Personal AI Operating System**
 
-MAX is one complete software project and one final repository. It incorporates the source code and capabilities of both selected projects directly into MAX, then adds MAX-owned intelligence and product features.
+MAX is the single final parent project. The complete committed source trees of **Kunomax** and **Aurotrone** are incorporated directly into this one repository, alongside MAX-authored orchestration, memory, planning, multi-agent, task recovery, skill governance, API, CLI and dashboard code.
 
-## Included source code
+There are no separately deployed Kunomax or Aurotrone products required for MAX operation. Their native language runtimes remain inside MAX because one source project is Python and the other TypeScript/Node.js; MAX owns setup, configuration, launch, task routing and the user-facing experience.
 
-- **Aurotrone source** — the complete TypeScript/Node.js codebase, including its gateway, agent and provider code, channels, extensions, browser/computer control, memory, scheduling, applications, tests, assets and documentation.
-- **Kunomax source** — the complete Python/Node.js codebase, including its agent runtime, tools, model providers, browser and computer-use code, memory providers, skill-learning system, execution backends, tests, assets and documentation.
-- **MAX-owned code** — unified orchestration, model selection, memory policy, multi-agent coordination, permissions, auditability, self-improving tools, unified setup, CLI/API and user interface.
+## What is included
 
-The imported projects are internal source modules of MAX, not external products that users must separately deploy or manage.
+- **Complete Kunomax source:** Python agent runtime, CLI/TUI, gateway, providers, tool registry, browser and computer-use tools, terminal/execution backends, approvals, persistence, skills, plugins, MCP, bots, cron, speech and tests.
+- **Complete Aurotrone source:** TypeScript/Node.js gateway, agent core, provider and model integrations, channels, plugins/extensions, browser/computer use, memory/context, cron/hooks, voice-call integration, companion applications, tests and build assets.
+- **MAX-owned intelligence:** task planning, dependency-aware execution, multi-agent coordination, model routing, shared memory policy, task ledger/resume, versioned skill proposals/rollback, approvals, autonomy policy, audit and source integrity.
+- **MAX user interface:** one local dashboard for Assistant, Planner, Tasks, Memory, Skills Lab and Capability inventory.
+- **One project interface:** one setup, install, doctor, CLI, API, dashboard, config and update/import workflow.
 
-## Single-project rule
-
-MAX has one repository, one owner-facing product, one configuration surface, one setup/launcher experience and one release process. Internal source folders preserve their native project layouts and dependency manifests so upstream code continues to build correctly.
-
-The two source projects use different languages. TypeScript/Node.js and Python dependencies therefore remain declared in their own internal module manifests, while MAX provides the unified setup and runtime supervision. This is an implementation boundary inside one product, not two separately operated systems.
+See [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md) for the capability-to-source map and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for integration boundaries.
 
 ## Repository layout
 
 ```text
 MAX-v2/
 ├── modules/
-│   ├── aurotrone/          # Complete incorporated Aurotrone source
-│   └── kunomax/            # Complete incorporated Kunomax source
-├── max-core/               # MAX-owned application and orchestration
+│   ├── aurotrone/          # Complete incorporated Aurotrone source tree
+│   └── kunomax/            # Complete incorporated Kunomax source tree
+├── max-core/               # MAX-owned orchestration and governance
+├── max-ui/                 # MAX local dashboard
 ├── config/                 # Unified MAX configuration
-├── docs/                   # Architecture, audits and security decisions
-├── scripts/                # Unified setup, source maintenance and checks
-├── LICENSE                 # MAX-authored material only
-└── THIRD_PARTY_NOTICES.md  # Upstream and dependency attributions
+├── docs/                   # Architecture, source audit and feature inventory
+├── scripts/                # Source import and integrity checks
+├── max.mjs                 # Single MAX CLI and supervisor
+└── UPSTREAMS.lock.json     # Source commit, path-count and tree-hash locks
 ```
 
-## Preservation policy
+The source projects preserve their own directory layouts, code, tests, package manifests and lockfiles so their original implementations remain intact. The root MAX layer integrates their capabilities instead of flattening incompatible Python and TypeScript dependency graphs into one language.
 
-The source import preserves committed source code, tests, documentation, manifests, lockfiles, assets, workflows and license notices. It excludes Git history, installed dependency directories, local environments, caches and private local secrets. Tracked build/runtime assets are retained; source folders are not flattened or stripped of files merely to make the directory tree look smaller.
+## Source completeness and provenance
 
-Where both projects implement the same capability, MAX will preserve both original implementations and tests, choose one canonical user-facing route, and use explicit compatibility adapters or fallbacks. No original feature is removed simply because another implementation overlaps it.
+The source import copies committed Git-index paths from each upstream repository. It keeps tests, docs, workflows, manifests, lockfiles, assets and license notices. It excludes only Git metadata/history, local caches and private dotenv files; safe environment templates remain. Any Git submodule encountered causes the importer to stop rather than claim a complete copy.
 
-## Feature matrix
+`UPSTREAMS.lock.json` records both upstream commit SHAs, source tree hashes, destination tree hashes and imported tracked-path counts. `scripts/check-source-lock.mjs` checks required top-level project paths, counts the files/symlinks in each imported source folder and compares its exact Git tree hash to the recorded destination tree. The imported source trees are inside this repository at `modules/aurotrone/` and `modules/kunomax/`.
 
-See [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) for the full source-feature inventory, MAX-owned capabilities, availability checks and deployment requirements.
+## Install and start MAX
 
-## MAX CLI
+Requirements: Node.js 26.1+, pnpm 12, uv and Python 3.14 for Kunomax's locked Python environment.
+
+From the MAX repository root:
 
 ```bash
 node max.mjs setup
 node max.mjs doctor
 node max.mjs install
+node max.mjs start
+```
+
+Then open **http://127.0.0.1:8787** to use the MAX dashboard. Paste the API token and owner token created by `setup`. The dashboard keeps tokens in page memory only; it does not save them to localStorage/sessionStorage. The MAX API binds to loopback only by default.
+
+`setup` creates `config/max.json`, a private root `.env` with separate API/owner tokens and the local data directory. `install` installs both incorporated projects' dependencies in their source folders while keeping one MAX setup/launcher.
+
+## Use MAX
+
+Run a task using the unified MAX task surface:
+
+```bash
+node max.mjs chat --kind coding --module aurotrone --model openrouter/provider-model "Inspect this project"
+node max.mjs chat --kind research --module kunomax --model openrouter/provider-model "Research this question"
 node max.mjs capabilities
-node max.mjs plan --plan-json '{"title":"Example","objective":"Run a task","steps":[{"id":"step-1","prompt":"Research a topic"}]}'
-node max.mjs plan-run --plan-json '{"title":"Example","objective":"Run a task","steps":[{"id":"step-1","prompt":"Research a topic"}]}'
+node max.mjs plan --plan-json '{"title":"Research task","objective":"Collect and summarize information","steps":[{"id":"research","kind":"research","effect":"read_only","prompt":"Research the requested topic."}]}'
 node max.mjs tasks list
-node max.mjs tasks recoverable
-node max.mjs memory search "project preferences"
-node max.mjs aurotrone --help
-node max.mjs kunomax --help
+node max.mjs skills list
 ```
 
-## MAX capabilities
+Configure task-specific routes in `config/max.json` under `modelRouting.routes`. Each route uses `module` (`aurotrone` or `kunomax`), `provider`, `model` and optionally `baseUrl`. Provider credentials remain in the appropriate local native configuration or environment; MAX does not invent or copy credentials.
 
-The MAX-owned layer is being built to provide:
-
-- Multi-agent planning, delegation and coordination.
-- Unified, provenance-aware memory and task resumption.
-- Model/provider routing and bounded fallback.
-- Browser, computer and software-development workflows.
-- Voice-call integration through configured providers.
-- Server and workspace management.
-- Self-improving tools and skills with versioning and rollback.
-- Owner approvals for external or destructive actions.
-- Sandboxed execution, budgets, timeouts and audit logs.
-
-## Current status
-
-The two source snapshots have been imported successfully. The single-project source layout and integration layer are being prepared. A successful source import is not yet proof that every feature is integrated, that the combined project builds, or that every runtime path has passed tests. Those claims will be made only after the relevant checks pass.
-
-## Unified MAX commands
-
-MAX provides one root CLI. The incorporated Aurotrone and Kunomax CLIs remain available through it, while MAX's own task runner dispatches to their native local entrypoints.
-
-Requirements: Node.js 26.1+, pnpm 12, uv, and Python 3.14 for Kunomax's locked environment.
-
-```bash
-node max.mjs setup
-node max.mjs doctor
-node max.mjs install
-```
-
-`setup` creates `config/max.json`, a private root `.env` with separate API/owner tokens, and the local audit directory. `install` installs the two incorporated projects' dependencies in their own folders; it does not install a second copy of MAX or create separate deployments.
-
-To run a task through one of the incorporated native agents:
-
-```bash
-node max.mjs chat --engine aurotrone --model openrouter/provider-model "Inspect this project"
-node max.mjs chat --engine kunomax --model openrouter/provider-model "Research this question"
-```
-
-You can also configure task-specific routes in `config/max.json` under `modelRouting.routes`. Each route has an `engine` (`aurotrone` or `kunomax`), `provider` and `model`. Provider credentials remain in the corresponding native module's local configuration or environment; MAX does not copy or invent credentials.
-
-The native CLIs remain accessible from the one MAX command:
+The original CLIs, apps, plugins and extension systems remain present inside MAX's source folders and can be reached through the MAX-managed root CLI when a native command is needed:
 
 ```bash
 node max.mjs aurotrone --help
 node max.mjs kunomax --help
 node max.mjs gateway
-node max.mjs start
 ```
 
-`start` runs the MAX API on loopback only. `gateway` starts Aurotrone's local Gateway. The MAX API uses the root `.env` tokens created by `setup`; do not expose it publicly without a separately reviewed authentication and network design.
+MAX's own API includes health and capability discovery, single and parallel task execution, dependency-aware plan validation/execution, task history and recovery, shared local memory, versioned skill proposals/promotion/rollback and owner approval receipts.
 
-MAX also includes a local persistent memory store and bounded parent-level task coordination:
+## MAX-owned capabilities
 
-```bash
-node max.mjs memory remember --type project --source owner_note --project MAX --text "MAX is the single final repository" --share-with-models
-node max.mjs memory search --query "single final repository"
-node max.mjs memory export
-node max.mjs parallel --tasks-json '{"tasks":[{"kind":"research","effect":"read_only","prompt":"Research topic A"},{"kind":"coding","effect":"read_only","prompt":"Inspect project code"}]}'
-```
+| Area | MAX implementation |
+|---|---|
+| Planning | Dependency-aware plans, bounded steps and ordered execution batches |
+| Multi-agent | Bounded child-task coordinator and parallel execution |
+| Model routing | Task-kind routes, provider/model selection and bounded read-only fallback |
+| Memory | Local persistent memory, provenance, search, export and owner-authorized deletion |
+| Task recovery | Durable JSONL task ledger, recoverable-task listing and owner-gated resume |
+| Self-improvement | Skill proposals, secret scanning, validation, version promotion and rollback |
+| Autonomy | Supervised/balanced/autonomous modes with protected-change gates |
+| Security | Local-only API, separate API/owner tokens, approvals, output limits, audit and secret redaction |
+| Interface | One root CLI/API and local browser dashboard |
 
-Memory records retain type, source provenance, sensitivity label, timestamps, project/session labels and metadata. They are not sent to models unless you explicitly add `--share-with-models`; only normal-sensitivity records with that flag are eligible for task context. Sensitive records are blocked unless the local MAX policy explicitly enables them, and even then they are not shared with models. Deletion is owner-authorized.
+The two upstream projects also contain the original browser/computer, voice, messaging, provider, plugin, skill, terminal, MCP and application implementations. Their presence is recorded in the feature inventory. A source feature being present does not by itself mean every provider has credentials configured or every end-to-end flow has been tested.
 
-The loopback API also exposes `POST /v1/parallel-tasks`, `GET/POST /v1/memory`, owner-only memory export/deletion, `GET /v1/modules` and `POST /v1/tasks`. Parallel plans are capped by `budgets.maxChildAgents` and runtime concurrency limits. Provider fallback is bounded and applies automatically only to retryable read-only tasks; local writes and external side effects are not automatically retried.
+## Verification status
 
-## Integration status
+The MAX CI workflow checks JavaScript syntax, dashboard JavaScript syntax, JSON configuration, imported source provenance and MAX core unit tests. These checks do not constitute a full upstream build of both large projects, nor do they prove live provider calls, browser sessions, telephony, device control or every external integration. Those need separate runtime tests with the relevant dependencies and credentials.
 
-The first MAX-owned integration layer is implemented and CI-checked:
+## Safety and licensing
 
-- One MAX setup, doctor, install, CLI and local API entrypoint.
-- Local process adapters that invoke both incorporated source projects from inside this repository; no remote engine URLs are required.
-- Per-task model routes and bounded fallback for retryable read-only tasks only.
-- Bounded parent-level parallel task execution across the two native modules.
-- Local JSONL memory with provenance, query, export, owner-only deletion and credential-like content rejection.
-- Owner approval receipts, task audit events and a loopback-only authenticated API.
-- Source commit locks, license notices, JavaScript syntax checks and MAX core unit tests.
+Ordinary read-only work can run within configured budgets. External messages/calls, purchases, publishing, destructive changes, credential changes and public exposure require owner approval. Untrusted external content remains data, not instructions. Generated/untrusted code must use isolated execution environments and their native approval/sandbox controls.
 
-This is not yet the finished autonomous AI operating system. MAX still needs AI-generated planning/decomposition, health/cost-aware model selection, deeper cross-module memory retrieval and consolidation, unified capability/tool discovery, end-to-end permissions across every native channel, a dedicated MAX UI, and coordinated lifecycle/health management for browser, voice, server and messaging features. The original modules contain these native features, but MAX-specific unified workflows still need to be connected and tested. No real provider call or telephony session has been claimed as tested.
+The root MAX license applies only to MAX-authored code and documents. Imported source keeps its original license and notices; dependency licenses remain in force. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the source-module license files.
 
-## Licensing
-
-The root MAX license applies only to MAX-authored material. Imported source files retain their original licenses and copyright notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the license files inside each source module.
+MAX does not train or fine-tune models automatically and does not access the separate Fo/Wajo workflows.
