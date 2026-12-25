@@ -57,6 +57,46 @@ The MAX-owned layer is being built to provide:
 
 The two source snapshots have been imported successfully. The single-project source layout and integration layer are being prepared. A successful source import is not yet proof that every feature is integrated, that the combined project builds, or that every runtime path has passed tests. Those claims will be made only after the relevant checks pass.
 
+## Unified MAX commands
+
+MAX provides one root CLI. The incorporated Aurotrone and Kunomax CLIs remain available through it, while MAX's own task runner dispatches to their native local entrypoints.
+
+Requirements: Node.js 26.1+, pnpm 12, uv, and Python 3.14 for Kunomax's locked environment.
+
+```bash
+node max.mjs setup
+node max.mjs doctor
+node max.mjs install
+```
+
+`setup` creates `config/max.json`, a private root `.env` with separate API/owner tokens, and the local audit directory. `install` installs the two incorporated projects' dependencies in their own folders; it does not install a second copy of MAX or create separate deployments.
+
+To run a task through one of the incorporated native agents:
+
+```bash
+node max.mjs chat --engine aurotrone --model openrouter/provider-model "Inspect this project"
+node max.mjs chat --engine kunomax --model openrouter/provider-model "Research this question"
+```
+
+You can also configure task-specific routes in `config/max.json` under `modelRouting.routes`. Each route has an `engine` (`aurotrone` or `kunomax`), `provider` and `model`. Provider credentials remain in the corresponding native module's local configuration or environment; MAX does not copy or invent credentials.
+
+The native CLIs remain accessible from the one MAX command:
+
+```bash
+node max.mjs aurotrone --help
+node max.mjs kunomax --help
+node max.mjs gateway
+node max.mjs start
+```
+
+`start` runs the MAX API on loopback only. `gateway` starts Aurotrone's local Gateway. The MAX API uses the root `.env` tokens created by `setup`; do not expose it publicly without a separately reviewed authentication and network design.
+
+## Integration status
+
+The initial unified runtime now has a root setup/doctor/install/chat CLI, local process adapters for both native entrypoints, a loopback-only authenticated API, approval receipts, task audit records, source-provenance checks and CI syntax/core tests.
+
+The full MAX product is still under development. Advanced shared memory, cross-module multi-agent orchestration, automatic model health/fallback, unified tool discovery, user interface, and one-command coordinated lifecycle for every channel/voice/browser/server feature still need implementation and integration tests. The original native features remain in their incorporated source trees; their presence alone does not mean the MAX-specific unification work is finished.
+
 ## Licensing
 
 The root MAX license applies only to MAX-authored material. Imported source files retain their original licenses and copyright notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the license files inside each source module.
