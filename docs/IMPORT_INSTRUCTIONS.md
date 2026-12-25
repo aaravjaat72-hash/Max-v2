@@ -1,56 +1,25 @@
-# Import the two source engines
+# MAX source incorporation
 
-The initial source audit is complete. The import workflow and safe import
-script are committed, but the engine folders are not considered imported
-until the workflow finishes successfully.
+The first import of both source snapshots completed successfully. The import workflow is now being updated to keep both complete source codebases directly inside the single MAX repository under `modules/`.
 
-## Run the one-time import
-
-1. Open the [MAX-v2 repository](https://github.com/aaravjaat72-hash/Max-v2).
-2. Open **Actions**.
-3. Select **Import MAX engines**.
-4. Select **Run workflow** on branch `main`.
-
-The workflow reads the public source snapshots from:
+## Source repositories
 
 - `aaravjaat72-hash/kunomax`
 - `aaravjaat72-hash/V2-auro`
 
-It imports them into:
+## Destination inside MAX
 
-- `engines/kunomax/`
-- `engines/aurotrone/`
+- `modules/kunomax/`
+- `modules/aurotrone/`
 
-It also writes `UPSTREAMS.lock.json` with the exact commit SHA used for each
-source tree.
+The source folders are internal parts of MAX's single codebase. They are not separate remote engines or separately managed products.
 
-## What the import script excludes
+## What is preserved
 
-It does not copy Git history, dependency folders, local Python environments,
-build outputs, caches, local `.env` secrets or local runtime databases.
-Source code, tests, docs, manifests and license notices are retained.
+The importer copies committed source files, tests, documentation, manifests, lockfiles, workflows, assets, notices and tracked runtime/build assets. It records exact upstream commit SHAs in `UPSTREAMS.lock.json`.
 
-The script refuses to overwrite a non-empty engine directory. This prevents a
-later accidental run from replacing edits made inside MAX.
+It excludes only Git metadata, installed dependency directories, local virtual environments, caches, private local environment files, transient logs and bytecode. The import script must not discard committed source/assets merely because a folder is named `dist`, `build` or `target`.
 
-The workflow checks for files larger than 95 MiB because GitHub's standard Git
-storage has a single-file size limit. If that check fails, no partial import
-commit is pushed.
+## After source import
 
-## After import
-
-Confirm both engine directories and `UPSTREAMS.lock.json` exist. Then run:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm test
-pnpm check:source-lock
-```
-
-The root MAX project has no third-party runtime dependencies, so installing
-the root package is optional; each engine has its own dependency manifest and
-must be installed from its own directory.
-
-The import step only copies the upstream engines. It does not yet mean the
-MAX bridge services are implemented or that a real model/provider route is
-configured.
+The next stages are a full file inventory, entrypoint/dependency audit, root setup/launcher, native module adapters and MAX integration tests. Source import by itself does not mean the combined project is already runnable.
