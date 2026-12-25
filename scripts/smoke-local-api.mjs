@@ -129,5 +129,6 @@ try {
       new Promise((resolve) => child.once("exit", resolve)),
       new Promise((resolve) => setTimeout(resolve, 5_000))
     ]);
+    if (child.exitCode === null) child.kill("SIGKILL");
   }
 }
