@@ -1,0 +1,2 @@
+# Preserve upstream binary-sensitive Windows launcher bytes during MAX commits.
+/modules/aurotrone/apps/android/gradlew.bat -text
