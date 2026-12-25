@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 OWNER="aaravjaat72-hash"
-KUNOMAX_URL="https://github.com/\${OWNER}/kunomax.git"
-AUROTRONE_URL="https://github.com/\${OWNER}/V2-auro.git"
+KUNOMAX_URL="https://github.com/${OWNER}/kunomax.git"
+AUROTRONE_URL="https://github.com/${OWNER}/V2-auro.git"
 
 mkdir -p "$ROOT/modules"
 
-# MAX vendors the two full committed source trees directly into one repository.
-# git archive reads raw Git blobs, preserving CRLF and binary-sensitive bytes.
 clone_one() {
   local name="$1"
   local url="$2"
@@ -24,8 +22,9 @@ clone_one() {
   echo "Cloning source snapshot: $name..." >&2
   git clone --depth 1 --single-branch --branch main "$url" "$checkout"
 
-  local sha
+  local sha source_tree
   sha="$(git -C "$checkout" rev-parse HEAD)"
+  source_tree="$(git -C "$checkout" rev-parse 'HEAD^{tree}')"
 
   local gitlinks
   gitlinks="$(git -C "$checkout" ls-tree -r HEAD | awk '$1 == "160000" { print $0 }')"
@@ -37,9 +36,12 @@ clone_one() {
 
   rm -rf "$destination"
   mkdir -p "$destination"
-  git -C "$checkout" archive --format=tar HEAD | tar -xf - -C "$destination"
 
-  # Never copy local credentials. Keep harmless environment templates.
+  # Copy every index-tracked path. checkout-index does not apply
+  # .gitattributes export-ignore rules, so committed tests/docs/assets remain.
+  git -C "$checkout" checkout-index --all --force --prefix="$destination/"
+
+  # Never copy private dotenv files. Keep harmless templates and examples.
   while IFS= read -r -d '' relative_path; do
     local base_name
     base_name="$(basename "$relative_path")"
@@ -71,34 +73,33 @@ clone_one() {
     fi
   done < <(git -C "$checkout" ls-tree -r --name-only -z HEAD)
 
-  copied_files="$(find "$destination" \\( -type f -o -type l \\) | wc -l | tr -d ' ')"
+  copied_files="$(find "$destination" \( -type f -o -type l \) | wc -l | tr -d ' ')"
   if [[ "$copied_files" -ne "$expected_files" ]]; then
     echo "Import count mismatch for $name: expected $expected_files tracked paths, found $copied_files." >&2
     return 5
   fi
 
-  # Build a temporary index to calculate the exact tree hash of this copied
-  # source directory without modifying the real checkout index.
+  # Calculate the imported directory tree using an isolated temporary Git
+  # index. This never modifies the real checkout index.
   local temporary_index="$WORK/$name.index"
   GIT_INDEX_FILE="$temporary_index" git -C "$ROOT" read-tree HEAD
-  GIT_INDEX_FILE="$temporary_index" git -C "$ROOT" add -f -- "modules/$name"
-  local staged_root_tree
+  GIT_INDEX_FILE="$temporary_index" git -C "$ROOT" add --force -- "modules/$name"
+  local staged_root_tree destination_tree
   staged_root_tree="$(GIT_INDEX_FILE="$temporary_index" git -C "$ROOT" write-tree)"
-  local imported_tree
-  imported_tree="$(git -C "$ROOT" ls-tree "$staged_root_tree" "modules/$name" | awk '{print $3}')"
-  if [[ ! "$imported_tree" =~ ^[a-f0-9]{40}$ ]]; then
+  destination_tree="$(git -C "$ROOT" ls-tree "$staged_root_tree" "modules/$name" | awk '{print $3}')"
+  if [[ ! "$destination_tree" =~ ^[a-f0-9]{40}$ ]]; then
     echo "Could not calculate imported tree hash for $name." >&2
     return 7
   fi
 
-  printf '%s %s %s\\n' "$sha" "$expected_files" "$imported_tree"
+  printf '%s %s %s %s\n' "$sha" "$expected_files" "$source_tree" "$destination_tree"
 }
 
 KUNOMAX_RESULT="$(clone_one kunomax "$KUNOMAX_URL")"
 AUROTRONE_RESULT="$(clone_one aurotrone "$AUROTRONE_URL")"
 
-read -r KUNOMAX_SHA KUNOMAX_FILES KUNOMAX_TREE <<< "$KUNOMAX_RESULT"
-read -r AUROTRONE_SHA AUROTRONE_FILES AUROTRONE_TREE <<< "$AUROTRONE_RESULT"
+read -r KUNOMAX_SHA KUNOMAX_FILES KUNOMAX_SOURCE_TREE KUNOMAX_DEST_TREE <<< "$KUNOMAX_RESULT"
+read -r AUROTRONE_SHA AUROTRONE_FILES AUROTRONE_SOURCE_TREE AUROTRONE_DEST_TREE <<< "$AUROTRONE_RESULT"
 
 for license in "$ROOT/modules/kunomax/LICENSE" "$ROOT/modules/aurotrone/LICENSE"; do
   [[ -f "$license" ]] || { echo "Missing upstream license: $license" >&2; exit 3; }
@@ -112,17 +113,19 @@ cat > "$ROOT/UPSTREAMS.lock.json" <<EOF
       "repository": "$KUNOMAX_URL",
       "branch": "main",
       "commit": "$KUNOMAX_SHA",
+      "source_tree": "$KUNOMAX_SOURCE_TREE",
+      "destination_tree": "$KUNOMAX_DEST_TREE",
       "path": "modules/kunomax",
-      "tracked_paths": $KUNOMAX_FILES,
-      "tree": "$KUNOMAX_TREE"
+      "tracked_paths": $KUNOMAX_FILES
     },
     "aurotrone": {
       "repository": "$AUROTRONE_URL",
       "branch": "main",
       "commit": "$AUROTRONE_SHA",
+      "source_tree": "$AUROTRONE_SOURCE_TREE",
+      "destination_tree": "$AUROTRONE_DEST_TREE",
       "path": "modules/aurotrone",
-      "tracked_paths": $AUROTRONE_FILES,
-      "tree": "$AUROTRONE_TREE"
+      "tracked_paths": $AUROTRONE_FILES
     }
   }
 }
@@ -130,6 +133,6 @@ EOF
 
 rmdir "$ROOT/engines" 2>/dev/null || true
 
-echo "Both complete source projects are now included inside MAX."
+echo "Both complete source projects are now incorporated inside MAX."
 echo "Kunomax tracked paths copied: $KUNOMAX_FILES"
 echo "Aurotrone tracked paths copied: $AUROTRONE_FILES"
