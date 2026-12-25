@@ -72,6 +72,23 @@ export class MaxOrchestrator {
     const maxRetries = safeToRetry ? Math.min(2, Math.max(0, configuredRetries)) : 0;
 
     try {
+      const auditStarted = await this.#audit({
+        event: "task_started",
+        taskId: task.taskId,
+        engine: route.engine,
+        provider: route.provider,
+        model: route.model,
+        effect: task.effect,
+        status: "started",
+      });
+      if (!auditStarted) {
+        return {
+          status: "audit_unavailable",
+          taskId: task.taskId,
+          message: "MAX could not write its audit record, so the task was not dispatched.",
+        };
+      }
+
       for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
         try {
           const result = await engine.execute(
@@ -87,7 +104,7 @@ export class MaxOrchestrator {
             { timeoutMs },
           );
           const durationMs = Date.now() - startedAt;
-          await this.#audit({
+          const auditRecorded = await this.#audit({
             event: "task_completed",
             taskId: task.taskId,
             engine: route.engine,
@@ -104,11 +121,12 @@ export class MaxOrchestrator {
             engine: route.engine,
             route: { provider: route.provider, model: route.model },
             durationMs,
+            auditRecorded,
             result,
           };
         } catch (error) {
           if (!error?.retryable || attempt > maxRetries) throw error;
-          await this.#audit({
+          const retryAuditRecorded = await this.#audit({
             event: "task_retry",
             taskId: task.taskId,
             engine: route.engine,
@@ -118,6 +136,9 @@ export class MaxOrchestrator {
             status: "retrying",
             attempt,
           });
+          if (!retryAuditRecorded) {
+            throw new Error("Audit log unavailable; automatic retry cancelled.");
+          }
         }
       }
     } catch (error) {
@@ -148,9 +169,9 @@ export class MaxOrchestrator {
   async #audit(event) {
     try {
       await this.audit(event);
+      return true;
     } catch {
-      // An audit failure must be surfaced in deployment monitoring; it must not
-      // silently turn a completed external action into an automatic retry.
+      return false;
     }
   }
 }
