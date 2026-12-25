@@ -12,6 +12,7 @@ Kunomax and Aurotrone were used as source references. MAX keeps the strongest se
 - Provider/model routing for OpenAI-compatible APIs, including OpenRouter, NVIDIA, Groq, DeepSeek and local OpenAI-compatible endpoints.
 - Kunomax-inspired curated memory: separate `MEMORY.md` and `USER.md` stores, bounded size, file locking, atomic writes, provenance, ranked recall, optional model sharing and owner-controlled edits.
 - Aurotrone-inspired local browser/CDP adapter for Chrome and Chromium.
+- Public-web search and bounded page extraction, with local/private network destinations blocked.
 - Workspace-bounded file tools and an allowlisted, shell-free developer command runner.
 - Schema-aware tool registry, task-level tool permissions, per-tool timeouts, bounded output, approvals and audit.
 - Specialist roles, bounded child-task coordination and dependency-aware planning.
@@ -39,6 +40,7 @@ MAX/
 │   │   ├── storage/        # Audit and task ledger
 │   │   └── tools/          # One registry and domain-specific tools
 │   │       ├── browser/
+│   │       ├── web/         # Public-web search and safe page extraction
 │   │       ├── memory/
 │   │       ├── terminal/
 │   │       └── workspace/
@@ -104,6 +106,6 @@ Writes are bounded and atomic. Credential-like content and instruction-injection
 
 The agent sees only tools permitted by the task's declared effect. A read-only task cannot invoke write tools. External messages, calls, purchases, publishing, destructive changes, credential changes and public exposure require an owner approval receipt at the tool boundary. Read-only provider failover is allowed; tasks with side effects are not automatically retried on another provider.
 
-Workspace file tools reject paths outside the configured workspace and block common credential/private-key paths. The terminal runner does not invoke a shell and only accepts its explicit command allowlist. Browser actions block password/file inputs and common consequential form actions.
+Workspace file tools reject paths outside the configured workspace and block common credential/private-key paths. The terminal runner does not invoke a shell and only accepts its explicit command allowlist. Browser actions block password/file inputs and common consequential form actions. Web tools are read-only, validate DNS destinations, reject private/local networks and limit redirects and response size. Fetched pages are treated as untrusted data.
 
 See [Architecture](docs/ARCHITECTURE.md), [Feature inventory](docs/FEATURE_INVENTORY.md) and [Source selection](docs/SOURCE_SELECTION.md) for implementation boundaries and provenance.

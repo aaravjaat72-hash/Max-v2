@@ -13,6 +13,7 @@ This file separates implemented MAX code from planned work. A source reference o
 | Provider routing | `max-core/src/providers/router.mjs` | OpenAI-compatible providers and local base URLs |
 | Curated memory | `max-core/src/memory/store.mjs`, `advanced.mjs` | MEMORY.md, USER.md, scope, provenance, model-sharing, recall, export and owner deletion |
 | Browser control | `max-core/src/tools/browser/` | Local CDP tabs, snapshot, HTTP(S) navigation, limited click and text input |
+| Public web research | `max-core/src/tools/web/research.mjs` | DuckDuckGo search, bounded HTML/JSON/text extraction, redirect and private-network checks |
 | Workspace tools | `max-core/src/tools/workspace/` | Safe listing, read, atomic write and exact patch |
 | Terminal | `max-core/src/tools/terminal/runner.mjs` | Fixed executable allowlist, no shell and bounded output |
 | Tool registry | `max-core/src/tools/registry.mjs` | JSON-schema subset validation, effect ceilings, approval, timeout and audit |
@@ -42,7 +43,6 @@ This file separates implemented MAX code from planned work. A source reference o
 | Messaging channels and gateway integrations | Planned |
 | Speech transcription and text-to-speech | Planned |
 | Full desktop/device-control integration | Planned |
-| External web-search/fetch tool adapters | Planned |
 | Image/audio/video generation and media pipelines | Planned |
 
 Do not infer these capabilities are usable from their appearance in the specialist roster or old upstream source inventories.

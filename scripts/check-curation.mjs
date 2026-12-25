@@ -14,6 +14,8 @@ const REQUIRED = [
   "max-core/src/tools/workspace/files.mjs",
   "max-core/src/tools/terminal/runner.mjs",
   "max-core/src/tools/browser/cdp.mjs",
+  "max-core/src/tools/web/research.mjs",
+  "max-core/test/tools/web-research.test.mjs",
   "max-core/src/runtime/factory.mjs",
   "max-core/src/api/server.mjs",
   "max-core/src/security/policy.mjs",

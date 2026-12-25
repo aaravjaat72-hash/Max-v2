@@ -45,6 +45,7 @@ max-core/src/
 └── tools/
     ├── registry.mjs
     ├── browser/{cdp,tools}.mjs
+    ├── web/research.mjs
     ├── memory/tools.mjs
     ├── terminal/runner.mjs
     └── workspace/{files,security}.mjs
@@ -61,6 +62,7 @@ Tests mirror these feature areas under `max-core/test/`. CLI, API and dashboard 
 | Browser | Aurotrone-informed local CDP adapter | Reuse the practical browser-control approach without importing a second browser agent |
 | Provider routing | MAX-native OpenAI-compatible router | One routing contract and one credential convention |
 | Tools | One MAX schema-aware registry | One permission boundary, concurrency limit, timeout and audit path |
+| Web research | MAX-native read-only search and page extraction | Public destinations, pinned validated DNS addresses, redirect checks and bounded responses |
 | Planning/roles | MAX-native planner and bounded specialist coordinator | Keep a single task and session model |
 | Skills | MAX-native versioned skill registry | Validation, controlled promotion and rollback |
 | API/UI | MAX-native localhost API and dashboard | One interface and one lifecycle |
@@ -80,7 +82,7 @@ Sensitive memories are not sent to models. The context builder includes only nor
 
 The model only receives tool definitions allowed by the task effect. The registry validates argument schemas again at invocation time; model-provided JSON is never trusted solely because a provider accepted the schema.
 
-Workspace tools are rooted inside the configured workspace and block common secret/private-key paths. The terminal adapter uses a fixed executable allowlist, no shell, bounded arguments/output and timeouts. The browser adapter connects only to a local Chrome/Chromium DevTools endpoint and limits browser navigation to HTTP(S).
+Workspace tools are rooted inside the configured workspace and block common secret/private-key paths. The terminal adapter uses a fixed executable allowlist, no shell, bounded arguments/output and timeouts. The browser adapter connects only to a local Chrome/Chromium DevTools endpoint and limits browser navigation to HTTP(S). Public web tools resolve and validate destination IPs, pin validated addresses for each request, reject private/local destinations and non-standard ports, revalidate redirects, and cap response size. Extracted web content is untrusted data.
 
 Protected actions are checked at the tool boundary. An approval receipt is bound to task ID, effect and target and is single-use. This avoids a general task approval being reused for a different target or operation.
 

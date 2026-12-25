@@ -14,6 +14,7 @@ import { registerWorkspaceTools } from "../tools/workspace/files.mjs";
 import { registerTerminalTool } from "../tools/terminal/runner.mjs";
 import { registerMemoryTools } from "../tools/memory/tools.mjs";
 import { registerBrowserTools } from "../tools/browser/tools.mjs";
+import { registerWebTools } from "../tools/web/research.mjs";
 
 export async function createMaxRuntime({ root, config } = {}) {
   if (!root || !config) throw new TypeError("MAX runtime factory requires root and config.");
@@ -42,6 +43,7 @@ export async function createMaxRuntime({ root, config } = {}) {
   await registerTerminalTool({ registry: toolRegistry, config, root, audit });
   registerMemoryTools({ registry: toolRegistry, memory });
   registerBrowserTools({ registry: toolRegistry, config });
+  registerWebTools({ registry: toolRegistry, config });
 
   toolRegistry.register({
     id: "max.capabilities.list",

@@ -33,6 +33,7 @@ The following overlaps are deliberately implemented once inside MAX rather than 
 - workspace and terminal tools;
 - planning and specialist-role coordination;
 - skill proposal/promotion/rollback;
+- Public-web search and bounded page extraction with outbound destination validation.
 - API, dashboard, audit and persistent task state.
 
 Where neither source implementation was a clear fit for MAX's single-runtime design, the component is MAX-authored instead of bringing in another full subsystem.
