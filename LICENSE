@@ -3,7 +3,7 @@ Copyright (c) 2026 Aarav Malik
 
 This license applies only to original MAX-authored source code, configuration,
 documentation and other project material in this repository, excluding all
-third-party and imported engine material that carries its own license or
+third-party and incorporated source material that carries its own license or
 copyright notice.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -27,8 +27,8 @@ OR OTHER LIABILITY ARISING FROM THE MATERIAL OR ITS USE.
 THIRD-PARTY MATERIAL EXCEPTION
 
 This license does not replace, restrict or supersede licenses that apply to
-third-party or imported material. In particular, imported Aurotrone and
-Kunomax source trees retain their respective MIT licenses and required
+third-party or incorporated material. In particular, Aurotrone and Kunomax
+source code under modules/ retains its original MIT licenses and required
 copyright notices. Their license files and any additional notices must be
-preserved with those source trees. Other dependencies remain governed by
+preserved with those source modules. Other dependencies remain governed by
 their own licenses.
