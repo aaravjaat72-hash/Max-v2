@@ -1,0 +1,50 @@
+name: MAX core CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "max.mjs"
+      - "max-core/**"
+      - "config/**"
+      - "scripts/check-source-lock.mjs"
+      - "UPSTREAMS.lock.json"
+      - "package.json"
+      - ".github/workflows/max-core-ci.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-max:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out MAX
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26.x"
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check max.mjs
+          for file in max-core/src/*.mjs max-core/test/*.mjs; do
+            node --check "$file"
+          done
+
+      - name: Validate JSON configuration
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('config/max.example.json', 'utf8'))"
+          node -e "JSON.parse(require('node:fs').readFileSync('UPSTREAMS.lock.json', 'utf8'))"
+
+      - name: Verify incorporated source provenance
+        run: node scripts/check-source-lock.mjs
+
+      - name: Run MAX core tests
+        run: node --test max-core/test/*.test.mjs
