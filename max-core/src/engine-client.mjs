@@ -40,7 +40,7 @@ export class HttpEngineClient {
     }
   }
 
-  async execute(task, route) {
+  async execute(task, route, { timeoutMs = this.timeoutMs } = {}) {
     const response = await this.#request(this.executePath, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -49,7 +49,7 @@ export class HttpEngineClient {
         task,
         route,
       }),
-    });
+    }, timeoutMs);
 
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
@@ -65,9 +65,9 @@ export class HttpEngineClient {
     return payload;
   }
 
-  async #request(path, options) {
+  async #request(path, options, timeoutMs = this.timeoutMs) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const headers = new Headers(options.headers ?? {});
       if (this.token) headers.set("authorization", `Bearer ${this.token}`);
