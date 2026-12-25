@@ -91,6 +91,19 @@ node max.mjs start
 
 `start` runs the MAX API on loopback only. `gateway` starts Aurotrone's local Gateway. The MAX API uses the root `.env` tokens created by `setup`; do not expose it publicly without a separately reviewed authentication and network design.
 
+MAX also includes a local persistent memory store and bounded parent-level task coordination:
+
+```bash
+node max.mjs memory remember --type project --source owner_note --project MAX --text "MAX is the single final repository"
+node max.mjs memory search --query "single final repository"
+node max.mjs memory export
+node max.mjs parallel --tasks-json '{"tasks":[{"kind":"research","effect":"read_only","prompt":"Research topic A"},{"kind":"coding","effect":"read_only","prompt":"Inspect project code"}]}'
+```
+
+Memory records retain type, source provenance, sensitivity label, timestamps, project/session labels and metadata. Sensitive records are blocked unless the local MAX policy explicitly enables them. Deletion is owner-authorized.
+
+The loopback API also exposes `POST /v1/parallel-tasks`, `GET/POST /v1/memory`, owner-only memory export/deletion, `GET /v1/modules` and `POST /v1/tasks`. Parallel plans are capped by `budgets.maxChildAgents` and runtime concurrency limits. Provider fallback is bounded and applies automatically only to retryable read-only tasks; local writes and external side effects are not automatically retried.
+
 ## Integration status
 
 The initial unified runtime now has a root setup/doctor/install/chat CLI, local process adapters for both native entrypoints, a loopback-only authenticated API, approval receipts, task audit records, source-provenance checks and CI syntax/core tests.
