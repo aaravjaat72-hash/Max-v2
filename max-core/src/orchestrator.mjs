@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { normalizeTask, requiresApproval } from "./policy.mjs";
 import { resolveModelRoutes } from "./router.mjs";
+import { executeHybridTask } from "./hybrid-engine.mjs";
 
 export class MaxOrchestrator {
   constructor({ config, modules, approvals, audit, memory = null }) {
@@ -96,7 +97,7 @@ export class MaxOrchestrator {
       return { status: "busy", taskId: task.taskId, message: "MAX task capacity reached." };
     }
 
-    const routes = resolveModelRoutes(task.kind, this.config.modelRouting);
+    const routes = resolveModelRoutes(task.kind, this.config.modelRouting, task.metadata?.executionMode ?? this.config.modelRouting?.defaultExecutionMode ?? "auto");
     if (!routes.length) {
       return {
         status: "route_not_configured",
@@ -136,12 +137,13 @@ export class MaxOrchestrator {
 
       for (let index = 0; index < attempts.length; index += 1) {
         const route = attempts[index];
-        const moduleRunner = this.modules.get(route.module);
-        const moduleConfig = this.config.modules?.[route.module];
+        const isHybridRoute = route.module === "hybrid";
+        const moduleRunner = isHybridRoute ? null : this.modules.get(route.module);
+        const moduleConfig = isHybridRoute ? null : this.config.modules?.[route.module];
         lastModule = route.module;
         lastRoute = route;
 
-        if (!moduleRunner || moduleConfig?.enabled === false) {
+        if (!isHybridRoute && (!moduleRunner || moduleConfig?.enabled === false)) {
           lastError = new Error(`MAX module is disabled or unavailable: ${route.module}.`);
           await this.#audit({
             event: "module_unavailable",
@@ -179,14 +181,13 @@ export class MaxOrchestrator {
         attemptsUsed += 1;
         try {
           const taskWithMemory = await this.#withMemoryContext(task);
-          const result = await moduleRunner.execute(
-            {
-              ...taskWithMemory,
-              metadata: { ...taskWithMemory.metadata, maxTaskId: task.taskId },
-            },
-            route,
-            { timeoutMs },
-          );
+          const dispatchTask = {
+            ...taskWithMemory,
+            metadata: { ...taskWithMemory.metadata, maxTaskId: task.taskId },
+          };
+          const result = isHybridRoute
+            ? await executeHybridTask({ task: dispatchTask, route, modules: this.modules, timeoutMs })
+            : await moduleRunner.execute(dispatchTask, route, { timeoutMs });
           const durationMs = Date.now() - startedAt;
           const auditRecorded = await this.#audit({
             event: "task_completed",
@@ -195,12 +196,12 @@ export class MaxOrchestrator {
             provider: route.provider,
             model: route.model,
             effect: task.effect,
-            status: "completed",
+            status: result?.status === "partial" ? "partial" : "completed",
             durationMs,
             attempt: index + 1,
           });
           return {
-            status: "completed",
+            status: result?.status === "partial" ? "partial" : "completed",
             taskId: task.taskId,
             module: route.module,
             route: { provider: route.provider, model: route.model },
