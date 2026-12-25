@@ -7,6 +7,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const CAPABILITIES = Object.freeze([
   { id: "planning", label: "Dependency-aware task planning", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/planner.mjs"] },
   { id: "multi-agent", label: "Bounded multi-agent coordination", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/agent-coordinator.mjs", "max-core/src/agent-roster.mjs"] },
+  { id: "hybrid-agent", label: "Unified Kunomax + Aurotrone execution with MAX synthesis", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/hybrid-engine.mjs", "max-core/src/router.mjs", "max-core/src/orchestrator.mjs"] },
   { id: "specialist-agents", label: "Planner, researcher, coder, browser, vision, voice and DevOps roles", owner: "max", area: "agents", integration: "native", sourcePaths: ["max-core/src/agent-roster.mjs"] },
   { id: "tool-registry", label: "Validated and approval-aware native tool registry", owner: "max", area: "tools", integration: "native", sourcePaths: ["max-core/src/tool-registry.mjs"] },
   { id: "model-routing", label: "Task-based model routing and transient fallback", owner: "max", area: "intelligence", integration: "native", sourcePaths: ["max-core/src/router.mjs", "max-core/src/orchestrator.mjs"] },
