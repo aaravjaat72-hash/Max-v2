@@ -74,6 +74,35 @@ node max.mjs skills list
 
 Configure task-specific routes in `config/max.json` under `modelRouting.routes`. Each route uses `module` (`aurotrone` or `kunomax`), `provider`, `model` and optionally `baseUrl`. Provider credentials remain in the appropriate local native configuration or environment; MAX does not invent or copy credentials.
 
+### MAX Hybrid — one combined agent
+
+MAX is not just a manager that picks one project. In **Hybrid** mode, both incorporated agents independently work on the same read-only request; MAX then runs a synthesis pass that compares their findings and returns one answer. Both original agents remain complete and can still be selected directly.
+
+Add a hybrid route for each task kind you want to run in both engines:
+
+```json
+{
+  "module": "hybrid",
+  "engines": [
+    { "module": "aurotrone", "provider": "YOUR_PROVIDER", "model": "YOUR_AUROTRONE_MODEL" },
+    { "module": "kunomax", "provider": "YOUR_PROVIDER", "model": "YOUR_KUNOMAX_MODEL" }
+  ],
+  "synthesis": {
+    "module": "aurotrone",
+    "provider": "YOUR_PROVIDER",
+    "model": "YOUR_SYNTHESIS_MODEL"
+  }
+}
+```
+
+The `engines` list must contain one route for each native project. The synthesis route may use either engine. Configure provider credentials in the native projects' own supported environment/configuration; the root MAX layer never copies secrets. Use the dashboard's **MAX Hybrid** execution mode or run:
+
+```bash
+node max.mjs chat --kind research --module hybrid "Research and compare this topic"
+```
+
+Hybrid mode is deliberately limited to read-only work so two independent agents cannot both modify the same files, send duplicate messages or place duplicate calls. For local changes and external actions, choose Auto or one native engine; protected actions remain subject to MAX owner approvals. If one agent or the synthesis pass fails, MAX returns an explicitly partial result rather than pretending both completed.
+
 The original CLIs, apps, plugins and extension systems remain present inside MAX's source folders and can be reached through the MAX-managed root CLI when a native command is needed:
 
 ```bash
