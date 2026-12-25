@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/import-engines.yml"
+      - "scripts/import-sources.sh"
+      - "UPSTREAMS.lock.json"
   workflow_dispatch:
 
 permissions:
