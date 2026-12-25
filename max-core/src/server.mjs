@@ -346,6 +346,54 @@ async function main() {
         const result = await coordinator.executeParallel(body);
         return sendJson(response, mapTaskStatus(result.status), result);
       }
+      const taskResumeMatch = url.pathname.match(/^\/v1\/tasks\/([^/]+)\/resume$/);
+      if (request.method === "POST" && taskResumeMatch) {
+        if (!authorized(request, ownerToken)) {
+          return sendJson(response, 401, { error: "Owner authorization required." });
+        }
+        const taskId = decodeURIComponent(taskResumeMatch[1]);
+        const body = await readJsonBody(request);
+        const resumed = await ledger.resume(taskId, {
+          approvalId: body.approvalId,
+          ownerAuthorized: true
+        });
+        await ledger.transition(taskId, "running");
+        try {
+          const result = await orchestrator.execute({
+            taskId: resumed.taskId,
+            kind: resumed.kind,
+            effect: resumed.effect,
+            prompt: resumed.prompt,
+            target: resumed.target,
+            approvalId: resumed.approvalId
+          });
+          const ledgerStatus = result.status === "completed"
+            ? "completed"
+            : result.status === "approval_required"
+              ? "approval_required"
+              : "failed";
+          await ledger.transition(taskId, ledgerStatus, {
+            error: result.message ?? result.error ?? "",
+            resultSummary: result.output ?? result.message ?? result.status
+          });
+          await audit({ event: "task_resumed", taskId, status: result.status });
+          return sendJson(response, mapTaskStatus(result.status), result);
+        } catch (error) {
+          await ledger.transition(taskId, "failed", { error: error.message });
+          throw error;
+        }
+      }
+
+      const taskIdMatch = url.pathname.match(/^\/v1\/tasks\/([^/]+)$/);
+      if (request.method === "GET" && taskIdMatch) {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const task = await ledger.get(decodeURIComponent(taskIdMatch[1]));
+        if (!task) return sendJson(response, 404, { error: "Task not found." });
+        return sendJson(response, 200, { task });
+      }
+
       if (request.method === "POST" && url.pathname === "/v1/tasks") {
         if (!authorized(request, apiToken)) {
           return sendJson(response, 401, { error: "Unauthorized." });
