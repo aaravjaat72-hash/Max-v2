@@ -31,7 +31,6 @@
   "modelRouting": {
     "defaultProvider": null,
     "defaultModel": null,
-    "defaultEngine": null,
     "routes": {
       "general": [],
       "reasoning": [],
@@ -42,7 +41,8 @@
       "automation": [],
       "fallback": []
     },
-    "maxFallbackAttempts": 2
+    "maxFallbackAttempts": 2,
+    "defaultModule": null
   },
   "approvals": {
     "requireForExternalMessages": true,
