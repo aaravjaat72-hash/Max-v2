@@ -40,7 +40,7 @@ export class MaxOrchestrator {
       }
     }
 
-    const maxConcurrent = this.config.runtime?.maxConcurrentTasks ?? 1;
+    const maxConcurrent = Math.max(1, Math.min(32, this.config.runtime?.maxConcurrentTasks ?? 1));
     if (this.activeTasks >= maxConcurrent) {
       return { status: "busy", taskId: task.taskId, message: "MAX task capacity reached." };
     }
@@ -50,26 +50,24 @@ export class MaxOrchestrator {
       return {
         status: "route_not_configured",
         taskId: task.taskId,
-        message: `No model route is configured for task kind: ${task.kind}`,
+        message: `No model route is configured for task kind: ${task.kind}. Set modelRouting.routes in config/max.json.`,
       };
     }
 
-    const engine = this.engines.get(route.engine);
-    if (!engine) {
+    const moduleConfig = this.config.modules?.[route.engine];
+    const module = this.engines.get(route.engine);
+    if (!module || moduleConfig?.enabled === false) {
       return {
-        status: "engine_not_configured",
+        status: "module_not_configured",
         taskId: task.taskId,
-        engine: route.engine,
-        message: `No bridge is configured for engine: ${route.engine}`,
+        module: route.engine,
+        message: `MAX module is disabled or unavailable: ${route.engine}.`,
       };
     }
 
     this.activeTasks += 1;
     const startedAt = Date.now();
-    const timeoutMs = this.config.runtime?.taskTimeoutMs ?? 900_000;
-    const safeToRetry = task.effect === "read_only";
-    const configuredRetries = this.config.runtime?.maxRetries ?? 0;
-    const maxRetries = safeToRetry ? Math.min(2, Math.max(0, configuredRetries)) : 0;
+    const timeoutMs = Math.max(1_000, Math.min(3_600_000, this.config.runtime?.taskTimeoutMs ?? 900_000));
 
     try {
       const auditStarted = await this.#audit({
@@ -89,58 +87,35 @@ export class MaxOrchestrator {
         };
       }
 
-      for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
-        try {
-          const result = await engine.execute(
-            {
-              ...task,
-              prompt: task.prompt,
-              metadata: {
-                ...task.metadata,
-                maxTaskId: task.taskId,
-              },
-            },
-            route,
-            { timeoutMs },
-          );
-          const durationMs = Date.now() - startedAt;
-          const auditRecorded = await this.#audit({
-            event: "task_completed",
-            taskId: task.taskId,
-            engine: route.engine,
-            provider: route.provider,
-            model: route.model,
-            effect: task.effect,
-            status: "completed",
-            durationMs,
-            attempt,
-          });
-          return {
-            status: "completed",
-            taskId: task.taskId,
-            engine: route.engine,
-            route: { provider: route.provider, model: route.model },
-            durationMs,
-            auditRecorded,
-            result,
-          };
-        } catch (error) {
-          if (!error?.retryable || attempt > maxRetries) throw error;
-          const retryAuditRecorded = await this.#audit({
-            event: "task_retry",
-            taskId: task.taskId,
-            engine: route.engine,
-            provider: route.provider,
-            model: route.model,
-            effect: task.effect,
-            status: "retrying",
-            attempt,
-          });
-          if (!retryAuditRecorded) {
-            throw new Error("Audit log unavailable; automatic retry cancelled.");
-          }
-        }
-      }
+      const result = await module.execute(
+        {
+          ...task,
+          metadata: { ...task.metadata, maxTaskId: task.taskId },
+        },
+        route,
+        { timeoutMs },
+      );
+      const durationMs = Date.now() - startedAt;
+      const auditRecorded = await this.#audit({
+        event: "task_completed",
+        taskId: task.taskId,
+        engine: route.engine,
+        provider: route.provider,
+        model: route.model,
+        effect: task.effect,
+        status: "completed",
+        durationMs,
+      });
+
+      return {
+        status: "completed",
+        taskId: task.taskId,
+        engine: route.engine,
+        route: { provider: route.provider, model: route.model },
+        durationMs,
+        auditRecorded,
+        result,
+      };
     } catch (error) {
       const durationMs = Date.now() - startedAt;
       await this.#audit({
@@ -154,16 +129,14 @@ export class MaxOrchestrator {
         durationMs,
       });
       return {
-        status: "engine_error",
+        status: "module_error",
         taskId: task.taskId,
-        engine: route.engine,
-        message: error?.message || "The selected engine failed.",
+        module: route.engine,
+        message: error?.message || "The selected MAX module failed.",
       };
     } finally {
       this.activeTasks -= 1;
     }
-
-    return { status: "engine_error", taskId: task.taskId };
   }
 
   async #audit(event) {
