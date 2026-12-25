@@ -73,7 +73,7 @@ function mapTaskStatus(status) {
     case "busy": return 429;
     case "invalid_task": return 400;
     case "route_not_configured":
-    case "engine_not_configured": return 503;
+    case "engine_not_configured":\n    case "audit_unavailable": return 503;
     case "engine_error": return 502;
     default: return 500;
   }
