@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { requiresApproval } from "./policy.mjs";
+import { getSupportedEffects, requiresApproval } from "./policy.mjs";
+const SUPPORTED_EFFECTS = new Set(getSupportedEffects());
 const TOOL_ID = /^[a-z][a-z0-9._-]{1,95}$/i;
 export class MaxToolRegistry {
   #tools = new Map();
@@ -13,6 +14,7 @@ export class MaxToolRegistry {
     if (typeof id !== "string" || !TOOL_ID.test(id)) throw new TypeError("Tool id must be a safe namespaced identifier.");
     if (this.#tools.has(id)) throw new Error("Tool is already registered: " + id + ".");
     if (typeof description !== "string" || !description.trim() || description.length > 500) throw new TypeError("Tool description must contain 1 to 500 characters.");
+    if (!SUPPORTED_EFFECTS.has(effect)) throw new TypeError("Unsupported tool effect: " + effect + ".");
     if (typeof handler !== "function") throw new TypeError("Tool handler must be a function.");
     if (validate !== undefined && typeof validate !== "function") throw new TypeError("Tool validator must be a function.");
     const safeTimeout = Math.max(250, Math.min(300_000, Number(timeoutMs) || this.defaultTimeoutMs));
