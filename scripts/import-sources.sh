@@ -71,20 +71,34 @@ clone_one() {
     fi
   done < <(git -C "$checkout" ls-tree -r --name-only -z HEAD)
 
-  copied_files="$(find "$destination" \( -type f -o -type l \) | wc -l | tr -d ' ')"
+  copied_files="$(find "$destination" \\( -type f -o -type l \\) | wc -l | tr -d ' ')"
   if [[ "$copied_files" -ne "$expected_files" ]]; then
     echo "Import count mismatch for $name: expected $expected_files tracked paths, found $copied_files." >&2
     return 5
   fi
 
-  printf '%s %s\n' "$sha" "$expected_files"
+  # Build a temporary index to calculate the exact tree hash of this copied
+  # source directory without modifying the real checkout index.
+  local temporary_index="$WORK/$name.index"
+  GIT_INDEX_FILE="$temporary_index" git -C "$ROOT" read-tree HEAD
+  GIT_INDEX_FILE="$temporary_index" git -C "$ROOT" add -f -- "modules/$name"
+  local staged_root_tree
+  staged_root_tree="$(GIT_INDEX_FILE="$temporary_index" git -C "$ROOT" write-tree)"
+  local imported_tree
+  imported_tree="$(git -C "$ROOT" ls-tree "$staged_root_tree" "modules/$name" | awk '{print $3}')"
+  if [[ ! "$imported_tree" =~ ^[a-f0-9]{40}$ ]]; then
+    echo "Could not calculate imported tree hash for $name." >&2
+    return 7
+  fi
+
+  printf '%s %s %s\\n' "$sha" "$expected_files" "$imported_tree"
 }
 
 KUNOMAX_RESULT="$(clone_one kunomax "$KUNOMAX_URL")"
 AUROTRONE_RESULT="$(clone_one aurotrone "$AUROTRONE_URL")"
 
-read -r KUNOMAX_SHA KUNOMAX_FILES <<< "$KUNOMAX_RESULT"
-read -r AUROTRONE_SHA AUROTRONE_FILES <<< "$AUROTRONE_RESULT"
+read -r KUNOMAX_SHA KUNOMAX_FILES KUNOMAX_TREE <<< "$KUNOMAX_RESULT"
+read -r AUROTRONE_SHA AUROTRONE_FILES AUROTRONE_TREE <<< "$AUROTRONE_RESULT"
 
 for license in "$ROOT/modules/kunomax/LICENSE" "$ROOT/modules/aurotrone/LICENSE"; do
   [[ -f "$license" ]] || { echo "Missing upstream license: $license" >&2; exit 3; }
@@ -99,14 +113,16 @@ cat > "$ROOT/UPSTREAMS.lock.json" <<EOF
       "branch": "main",
       "commit": "$KUNOMAX_SHA",
       "path": "modules/kunomax",
-      "tracked_paths": $KUNOMAX_FILES
+      "tracked_paths": $KUNOMAX_FILES,
+      "tree": "$KUNOMAX_TREE"
     },
     "aurotrone": {
       "repository": "$AUROTRONE_URL",
       "branch": "main",
       "commit": "$AUROTRONE_SHA",
       "path": "modules/aurotrone",
-      "tracked_paths": $AUROTRONE_FILES
+      "tracked_paths": $AUROTRONE_FILES,
+      "tree": "$AUROTRONE_TREE"
     }
   }
 }
