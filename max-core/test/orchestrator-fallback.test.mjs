@@ -36,10 +36,10 @@ test("MAX uses the next configured module for a retryable read-only failure", as
   };
   const orchestrator = new MaxOrchestrator({
     config: baseConfig([
-      { engine: "aurotrone", provider: "provider-a", model: "model-a" },
-      { engine: "kunomax", provider: "provider-b", model: "model-b" },
+      { module: "aurotrone", provider: "provider-a", model: "model-a" },
+      { module: "kunomax", provider: "provider-b", model: "model-b" },
     ]),
-    engines: new Map([["aurotrone", primary], ["kunomax", fallback]]),
+    modules: new Map([["aurotrone", primary], ["kunomax", fallback]]),
     approvals: new ApprovalRegistry(),
   });
 
@@ -50,7 +50,7 @@ test("MAX uses the next configured module for a retryable read-only failure", as
   });
 
   assert.equal(result.status, "completed");
-  assert.equal(result.engine, "kunomax");
+  assert.equal(result.module, "kunomax");
   assert.equal(result.attempt, 2);
   assert.equal(primaryCalls, 1);
   assert.equal(fallbackCalls, 1);
@@ -71,10 +71,10 @@ test("MAX never retries a local write on another provider after a failure", asyn
   };
   const orchestrator = new MaxOrchestrator({
     config: baseConfig([
-      { engine: "aurotrone", provider: "provider-a", model: "model-a" },
-      { engine: "kunomax", provider: "provider-b", model: "model-b" },
+      { module: "aurotrone", provider: "provider-a", model: "model-a" },
+      { module: "kunomax", provider: "provider-b", model: "model-b" },
     ]),
-    engines: new Map([["aurotrone", primary], ["kunomax", fallback]]),
+    modules: new Map([["aurotrone", primary], ["kunomax", fallback]]),
     approvals: new ApprovalRegistry(),
   });
 
