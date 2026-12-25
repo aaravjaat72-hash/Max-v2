@@ -25,14 +25,14 @@ function modelId(route) {
   return provider ? `${provider}/${model}` : model;
 }
 
-export function buildNativeCommand({ engine, task, route, config = {} }) {
+export function buildNativeCommand({ engine, module: moduleName, task, route, config = {} }) {\n  const selectedModule = moduleName ?? engine;
   const prompt = String(task?.prompt ?? "").trim();
   if (!prompt) throw new TypeError("Task prompt is required.");
   const model = modelId(route);
   const runtime = config.runtime ?? {};
   const workspace = path.resolve(ROOT, runtime.workspaceRoot ?? ".");
 
-  if (engine === "aurotrone") {
+  if (selectedModule === "aurotrone") {
     const moduleRoot = MODULE_ROOTS.aurotrone;
     return {
       command: config.modules?.aurotrone?.nodeCommand ?? process.execPath,
@@ -53,7 +53,7 @@ export function buildNativeCommand({ engine, task, route, config = {} }) {
     };
   }
 
-  if (engine === "kunomax") {
+  if (selectedModule === "kunomax") {
     const moduleRoot = MODULE_ROOTS.kunomax;
     const moduleConfig = config.modules?.kunomax ?? {};
     const maxTurns = Math.max(1, Math.min(200, Number(moduleConfig.maxTurns ?? 20)));
@@ -96,10 +96,10 @@ export function buildNativeCommand({ engine, task, route, config = {} }) {
     };
   }
 
-  throw new TypeError(`Unknown MAX module: ${engine}`);
+  throw new TypeError(`Unknown MAX module: ${selectedModule}`);
 }
 
-function runProcess(spec, { timeoutMs, env = process.env } = {}) {
+export function isRetryableModuleFailure(detail) {\n  return /\\b429\\b|rate.?limit|temporar|timeout|timed out|econnreset|econnrefused|enotfound|network|\\b5\\d\\d\\b/i.test(String(detail ?? ""));\n}\n\nfunction runProcess(spec, { timeoutMs, env = process.env } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(spec.command, spec.args, {
       cwd: spec.cwd,
@@ -157,7 +157,7 @@ function runProcess(spec, { timeoutMs, env = process.env } = {}) {
       if (code !== 0) {
         const detail = err || out || `Process exited with code ${code ?? signal ?? "unknown"}.`;
         const error = new Error(redact(detail.slice(-4_000)));
-        error.retryable = /\\b429\\b|rate.?limit|temporar|timeout|timed out|econnreset|econnrefused|enotfound|network|\\b5\\d\\d\\b/i.test(detail);
+        error.retryable = true;
         finish(error);
         return;
       }
@@ -202,7 +202,7 @@ export async function executeNativeModule({ engine, task, route, config, options
       MAX_TASK_KIND: String(task.kind ?? "general"),
     },
   });
-  const structured = engine === "aurotrone" ? parseStructuredOutput(result.output) : null;
+  const structured = parseStructuredOutput(result.output);
   const output = structured
     ? (structured.final ?? structured.output ?? structured.text ?? structured.result?.text ?? result.output)
     : result.output;
