@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { buildAgentAssignment } from "./agent-roster.mjs";
 
 export class MaxAgentCoordinator {
   constructor({ orchestrator, maxChildAgents = 4, maxConcurrentTasks = 3 }) {
@@ -42,8 +43,23 @@ export class MaxAgentCoordinator {
           continue;
         }
 
+        let assignment;
+        try {
+          assignment = buildAgentAssignment({
+            role: child.role,
+            kind: child.kind ?? "general",
+            effect: child.effect ?? "read_only",
+            prompt: child.prompt
+          });
+        } catch (error) {
+          results[index] = { status: "invalid_task", error: error.message };
+          continue;
+        }
+
         results[index] = await this.orchestrator.execute({
           ...child,
+          kind: assignment.kind,
+          effect: assignment.effect,
           taskId: typeof child.taskId === "string" && child.taskId.trim()
             ? child.taskId
             : randomUUID(),
@@ -53,6 +69,8 @@ export class MaxAgentCoordinator {
               : {}),
             parentTaskId,
             childIndex: index,
+            agentRole: assignment.role,
+            requiredCapabilities: assignment.requiredCapabilities,
           },
         });
       }
