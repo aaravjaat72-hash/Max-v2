@@ -40,6 +40,10 @@ Do not combine or flatten the engines' dependency manifests. Install and run eac
 
 Copy the relevant `.env.example` files to local environment files only when needed. Never commit API keys, OAuth tokens, phone credentials, cookies, private keys or live browser profiles. Keep secrets in deployment environment variables or a dedicated secret manager.
 
+## Import the engines
+
+The one-time workflow is **Import MAX engines**. Open the repository's Actions tab and run it on `main` if the initial automatic trigger has not appeared. See [docs/IMPORT_INSTRUCTIONS.md](docs/IMPORT_INSTRUCTIONS.md).
+
 ## Development status
 
 The source import is the foundation, not proof that the hybrid runtime is already integrated. MAX-specific bridges must be implemented against the exact engine APIs and verified with tests before being described as operational.
