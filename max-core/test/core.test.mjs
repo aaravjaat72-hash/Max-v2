@@ -93,3 +93,36 @@ test("orchestrator blocks an external action until approval is supplied", async 
   assert.equal(completed.status, "completed");
   assert.equal(executions, 1);
 });
+
+
+test("orchestrator fails closed when the pre-dispatch audit write fails", async () => {
+  let executions = 0;
+  const fakeEngine = {
+    async execute() {
+      executions += 1;
+      return { output: "should not run" };
+    },
+  };
+  const orchestrator = new MaxOrchestrator({
+    config: {
+      runtime: { maxConcurrentTasks: 1, maxRetries: 0, taskTimeoutMs: 1000 },
+      modelRouting: {
+        routes: {
+          general: [{ engine: "aurotrone", provider: "test", model: "test-model" }],
+        },
+      },
+    },
+    engines: new Map([["aurotrone", fakeEngine]]),
+    approvals: new ApprovalRegistry(),
+    audit: async () => { throw new Error("disk unavailable"); },
+  });
+
+  const result = await orchestrator.execute({
+    taskId: "audit-check",
+    kind: "general",
+    effect: "read_only",
+    prompt: "Run a harmless diagnostic.",
+  });
+  assert.equal(result.status, "audit_unavailable");
+  assert.equal(executions, 0);
+});
