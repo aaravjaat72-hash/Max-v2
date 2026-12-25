@@ -14,6 +14,7 @@ This file separates implemented MAX code from planned work. A source reference o
 | Curated memory | `max-core/src/memory/store.mjs`, `advanced.mjs` | MEMORY.md, USER.md, scope, provenance, model-sharing, recall, export and owner deletion |
 | Browser control | `max-core/src/tools/browser/` | Local CDP tabs, snapshot, HTTP(S) navigation, limited click and text input |
 | Public web research | `max-core/src/tools/web/research.mjs` | DuckDuckGo search, bounded HTML/JSON/text extraction, redirect and private-network checks |
+| Scheduled automation | `max-core/src/automation/scheduler.mjs` | Persistent five-field cron, IANA time zones, owner pause/resume/delete and read-only runs |
 | Workspace tools | `max-core/src/tools/workspace/` | Safe listing, read, atomic write and exact patch |
 | Terminal | `max-core/src/tools/terminal/runner.mjs` | Fixed executable allowlist, no shell and bounded output |
 | Tool registry | `max-core/src/tools/registry.mjs` | JSON-schema subset validation, effect ceilings, approval, timeout and audit |

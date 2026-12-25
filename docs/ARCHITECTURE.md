@@ -27,6 +27,7 @@ max-core/src/
 │   ├── coordinator.mjs
 │   └── roster.mjs
 ├── api/server.mjs
+├── automation/scheduler.mjs
 ├── capabilities/catalog.mjs
 ├── memory/
 │   ├── store.mjs
@@ -63,6 +64,7 @@ Tests mirror these feature areas under `max-core/test/`. CLI, API and dashboard 
 | Provider routing | MAX-native OpenAI-compatible router | One routing contract and one credential convention |
 | Tools | One MAX schema-aware registry | One permission boundary, concurrency limit, timeout and audit path |
 | Web research | MAX-native read-only search and page extraction | Public destinations, pinned validated DNS addresses, redirect checks and bounded responses |
+| Scheduling | MAX-native persistent cron scheduler | Timezone-aware, owner-managed, read-only task runs through the canonical orchestrator |
 | Planning/roles | MAX-native planner and bounded specialist coordinator | Keep a single task and session model |
 | Skills | MAX-native versioned skill registry | Validation, controlled promotion and rollback |
 | API/UI | MAX-native localhost API and dashboard | One interface and one lifecycle |
@@ -88,7 +90,8 @@ Protected actions are checked at the tool boundary. An approval receipt is bound
 
 ## Runtime and persistence
 
-- `runtime/factory.mjs` creates the one approval registry, audit logger, memory service, tool registry, orchestrator, coordinator, task ledger and skills registry.
+- `runtime/factory.mjs` creates the one approval registry, audit logger, memory service, tool registry, orchestrator, coordinator, task ledger, skills registry and scheduler.
+- `automation/scheduler.mjs` persists cron definitions, deduplicates each local calendar minute, and dispatches read-only work through the canonical orchestrator.
 - `agent/orchestrator.mjs` owns task admission, provider fallback rules and overall task status.
 - `agent/loop.mjs` owns model calls, tool-call dispatch, memory context and bounded turn/tool budgets.
 - `storage/task-ledger.mjs` stores task status and a safe metadata subset needed for recovery.

@@ -13,6 +13,7 @@ Kunomax and Aurotrone were used as source references. MAX keeps the strongest se
 - Kunomax-inspired curated memory: separate `MEMORY.md` and `USER.md` stores, bounded size, file locking, atomic writes, provenance, ranked recall, optional model sharing and owner-controlled edits.
 - Aurotrone-inspired local browser/CDP adapter for Chrome and Chromium.
 - Public-web search and bounded page extraction, with local/private network destinations blocked.
+- Persistent, timezone-aware cron scheduling for read-only agent jobs, with dashboard controls.
 - Workspace-bounded file tools and an allowlisted, shell-free developer command runner.
 - Schema-aware tool registry, task-level tool permissions, per-tool timeouts, bounded output, approvals and audit.
 - Specialist roles, bounded child-task coordination and dependency-aware planning.
@@ -20,7 +21,7 @@ Kunomax and Aurotrone were used as source references. MAX keeps the strongest se
 - Versioned skill proposals, validation and rollback.
 - One authenticated loopback API and one local dashboard.
 
-Voice/telephony adapters, messaging channels and speech integration are recorded as planned capabilities until their MAX-native implementations are complete.
+Voice/telephony adapters, messaging channels, speech integration, full desktop control and media-generation pipelines remain planned. Scheduled automation currently runs read-only jobs only.
 
 ## Repository layout
 
@@ -29,6 +30,7 @@ MAX/
 ├── max-core/
 │   ├── src/
 │   │   ├── agent/          # One agent loop, orchestrator, coordinator and roles
+│   │   ├── automation/     # Persistent cron scheduler
 │   │   ├── api/            # Authenticated localhost API
 │   │   ├── capabilities/   # MAX capability inventory
 │   │   ├── memory/         # The one canonical memory implementation
@@ -103,6 +105,8 @@ MAX stores memory under `.max-data/memories/`:
 Writes are bounded and atomic. Credential-like content and instruction-injection patterns are rejected. Only memories explicitly marked as shareable can be added to model context. Old MAX JSONL memory is migrated on first load and is not deleted automatically.
 
 ## Safety and permissions
+
+MAX scheduled jobs use the same orchestrator and persistent schedule store; cron jobs are restricted to read-only work and can be paused or deleted from the owner dashboard.
 
 The agent sees only tools permitted by the task's declared effect. A read-only task cannot invoke write tools. External messages, calls, purchases, publishing, destructive changes, credential changes and public exposure require an owner approval receipt at the tool boundary. Read-only provider failover is allowed; tasks with side effects are not automatically retried on another provider.
 

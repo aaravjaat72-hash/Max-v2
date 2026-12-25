@@ -90,6 +90,7 @@
     $("pageTitle").textContent = active?.textContent.trim() || view;
     $("crumb").textContent = "MAX WORKSPACE / " + view.toUpperCase();
     if (view === "tasks") loadTasks();
+    if (view === "schedules") loadSchedules();
     if (view === "skills") loadSkills();
     if (view === "agents") loadAgentTools();
   };
@@ -133,6 +134,48 @@
   const loadRecoverable = async () => {
     const data = await api("/v1/tasks/recoverable");
     renderTaskRecords($("recoverableList"), data.tasks);
+  };
+
+  const renderSchedules = (schedules) => {
+    if (!schedules || !schedules.length) {
+      $("scheduleList").innerHTML = '<div class="empty">No schedules created yet.</div>';
+      return;
+    }
+    $("scheduleList").innerHTML = schedules.map((schedule) => {
+      const action = schedule.enabled
+        ? '<button class="button ghost small" data-schedule-action="pause">Pause</button>'
+        : '<button class="button ghost small" data-schedule-action="resume">Resume</button>';
+      const lastRun = schedule.lastRunAt
+        ? escapeHtml(schedule.lastStatus || "unknown") + " · " + escapeHtml(new Date(schedule.lastRunAt).toLocaleString())
+        : "Not run yet";
+      return '<article class="record schedule-record" data-schedule-id="' + escapeHtml(schedule.id) + '">' +
+        '<div class="record-top"><strong>' + escapeHtml(schedule.name) + '</strong><span class="status ' + (schedule.enabled ? "completed" : "paused") + '">' + (schedule.enabled ? "enabled" : "paused") + '</span></div>' +
+        '<p><code>' + escapeHtml(schedule.cron) + '</code> · ' + escapeHtml(schedule.timezone) + ' · ' + escapeHtml(schedule.kind) + '</p>' +
+        '<p>' + escapeHtml(schedule.prompt) + '</p>' +
+        '<small class="muted">Last run: ' + lastRun + '</small>' +
+        (schedule.lastError ? '<p class="form-error">' + escapeHtml(schedule.lastError) + '</p>' : '') +
+        '<div class="button-row schedule-actions">' + action + '<button class="button ghost small danger" data-schedule-action="delete">Delete</button></div>' +
+        '</article>';
+    }).join("");
+  };
+  const loadSchedules = async () => {
+    if (!ownerToken) {
+      $("scheduleList").innerHTML = '<div class="empty">Enter the owner token above to manage schedules.</div>';
+      return;
+    }
+    const data = await api("/v1/schedules", { owner: true });
+    renderSchedules(data.schedules);
+  };
+  const manageSchedule = async (id, action) => {
+    const url = "/v1/schedules/" + encodeURIComponent(id);
+    if (action === "delete") {
+      if (!window.confirm("Delete this scheduled task?")) return;
+      await api(url, { method: "DELETE", owner: true });
+    } else {
+      await api(url + "/" + action, { method: "POST", owner: true, body: {} });
+    }
+    await loadSchedules();
+    showToast(action === "delete" ? "Schedule deleted." : "Schedule " + (action === "pause" ? "paused." : "resumed."));
   };
   const loadSkills = async () => {
     const data = await api("/v1/skills/proposals?limit=100");
@@ -259,6 +302,45 @@
       $("skillResult").textContent = "Proposal created: " + data.proposal.id;
       await loadSkills();
     } catch (error) { $("skillResult").textContent = error.message; }
+  });
+
+  $("scheduleForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const result = $("scheduleResult");
+    result.textContent = "";
+    try {
+      if (!ownerToken) throw new Error("Owner token required. Reconnect with the owner token.");
+      const provider = $("scheduleProvider").value.trim();
+      const model = $("scheduleModel").value.trim();
+      const body = {
+        name: $("scheduleName").value.trim(),
+        cron: $("scheduleCron").value.trim(),
+        timezone: $("scheduleTimezone").value.trim(),
+        kind: $("scheduleKind").value,
+        effect: "read_only",
+        prompt: $("schedulePrompt").value.trim(),
+        ...(provider && model ? { modelRoute: { provider, model } } : {})
+      };
+      const data = await api("/v1/schedules", { method: "POST", owner: true, body });
+      result.textContent = "Created schedule " + data.schedule.id;
+      $("scheduleForm").reset();
+      $("scheduleCron").value = "0 9 * * 1-5";
+      $("scheduleTimezone").value = "Asia/Kolkata";
+      $("scheduleProvider").value = "openrouter";
+      await loadSchedules();
+      showToast("Schedule created.");
+    } catch (error) { result.textContent = error.message; }
+  });
+  $("loadSchedules").addEventListener("click", () => loadSchedules().catch((error) => showToast(error.message)));
+  $("scheduleList").addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-schedule-action]");
+    if (!button) return;
+    const item = button.closest(".schedule-record");
+    const id = item?.dataset.scheduleId;
+    if (!id) return;
+    button.disabled = true;
+    try { await manageSchedule(id, button.dataset.scheduleAction); }
+    catch (error) { showToast(error.message); button.disabled = false; }
   });
   $("loadSkills").addEventListener("click", () => loadSkills().catch((error) => showToast(error.message)));
   $("loadAgents").addEventListener("click", async () => {

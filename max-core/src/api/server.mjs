@@ -114,7 +114,7 @@ async function main() {
 
   const config = await loadConfig();
   const runtime = await createMaxRuntime({ root: ROOT, config });
-  const { approvals, audit, memory, orchestrator, coordinator, ledger, skills, toolRegistry } = runtime;
+  const { approvals, audit, memory, orchestrator, coordinator, ledger, skills, toolRegistry, scheduler } = runtime;
   const advancedMemory = memory;
 
   const server = http.createServer(async (request, response) => {
@@ -142,6 +142,36 @@ async function main() {
           mode: "unified-local-runtime",
           version: config.max?.version ?? "2.0.0",
         });
+      }
+
+
+      if (request.method === "GET" && url.pathname === "/v1/schedules") {
+        if (!authorized(request, ownerToken)) return sendJson(response, 401, { error: "Owner authorization required." });
+        return sendJson(response, 200, { schedules: scheduler.list() });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/schedules") {
+        if (!authorized(request, ownerToken)) return sendJson(response, 401, { error: "Owner authorization required." });
+        const body = await readJsonBody(request);
+        const schedule = await scheduler.create(body);
+        return sendJson(response, 201, { schedule });
+      }
+
+      const scheduleAction = url.pathname.match(/^\/v1\/schedules\/([^/]+)\/(pause|resume)$/);
+      if (request.method === "POST" && scheduleAction) {
+        if (!authorized(request, ownerToken)) return sendJson(response, 401, { error: "Owner authorization required." });
+        const id = decodeURIComponent(scheduleAction[1]);
+        const schedule = scheduleAction[2] === "pause" ? await scheduler.pause(id) : await scheduler.resume(id);
+        return sendJson(response, 200, { schedule });
+      }
+
+      const scheduleDelete = url.pathname.match(/^\/v1\/schedules\/([^/]+)$/);
+      if (request.method === "DELETE" && scheduleDelete) {
+        if (!authorized(request, ownerToken)) return sendJson(response, 401, { error: "Owner authorization required." });
+        const id = decodeURIComponent(scheduleDelete[1]);
+        const deleted = await scheduler.delete(id);
+        if (!deleted) return sendJson(response, 404, { error: "Scheduled task was not found." });
+        return sendJson(response, 200, { deleted: true, id });
       }
 
       if (request.method === "GET" && ["/v1/modules"].includes(url.pathname)) {
@@ -498,9 +528,11 @@ async function main() {
   console.log(
     `MAX v${config.max?.version ?? "2.0.0"} local API listening on http://${config.runtime.host}:${config.runtime.port}`,
   );
-  console.log("One MAX agent runtime is active. Selected capabilities are implemented once in the universal codebase.");
+  scheduler.start();
+  console.log("One MAX agent runtime is active. Scheduled read-only jobs are enabled.");
 
   const shutdown = () => {
+    scheduler.stop();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(1), 10_000).unref();
   };

@@ -15,6 +15,7 @@ import { registerTerminalTool } from "../tools/terminal/runner.mjs";
 import { registerMemoryTools } from "../tools/memory/tools.mjs";
 import { registerBrowserTools } from "../tools/browser/tools.mjs";
 import { registerWebTools } from "../tools/web/research.mjs";
+import { MaxScheduler } from "../automation/scheduler.mjs";
 
 export async function createMaxRuntime({ root, config } = {}) {
   if (!root || !config) throw new TypeError("MAX runtime factory requires root and config.");
@@ -63,6 +64,14 @@ export async function createMaxRuntime({ root, config } = {}) {
   const orchestrator = new MaxOrchestrator({
     config, approvals, audit, memory, toolRegistry
   });
+  const scheduler = new MaxScheduler({
+    filePath: path.join(dataRoot, "schedules.json"),
+    orchestrator,
+    audit,
+    timezone: config.max?.timezone ?? "UTC",
+    intervalMs: config.scheduler?.intervalMs ?? 10_000
+  });
+  await scheduler.load();
   const coordinator = new MaxAgentCoordinator({
     orchestrator,
     maxChildAgents: config.budgets?.maxChildAgents ?? 4,
@@ -79,6 +88,6 @@ export async function createMaxRuntime({ root, config } = {}) {
   });
   return {
     approvals, audit, memory, memoryStore, toolRegistry,
-    orchestrator, coordinator, ledger, skills
+    orchestrator, coordinator, ledger, skills, scheduler
   };
 }

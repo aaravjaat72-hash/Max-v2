@@ -1,7 +1,7 @@
 {
   "max": {
     "name": "MAX",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "timezone": "Asia/Kolkata",
     "language": "auto"
   },
@@ -47,6 +47,9 @@
   },
   "web": {
     "timeoutMs": 12000
+  },
+  "scheduler": {
+    "intervalMs": 10000
   },
   "approvals": {
     "requireForExternalMessages": true,

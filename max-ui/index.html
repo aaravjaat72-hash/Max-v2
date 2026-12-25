@@ -18,6 +18,7 @@
         <button class="nav-item" data-view="chat"><span>✳</span> Assistant</button>
         <button class="nav-item" data-view="planner"><span>⌘</span> Planner</button>
         <button class="nav-item" data-view="tasks"><span>▤</span> Tasks</button>
+        <button class="nav-item" data-view="schedules"><span>◷</span> Schedules</button>
         <button class="nav-item" data-view="memory"><span>◇</span> Memory</button>
         <button class="nav-item" data-view="skills"><span>⌁</span> Skills lab</button>
         <button class="nav-item" data-view="agents"><span>✥</span> Agents &amp; Tools</button>
@@ -106,6 +107,34 @@
         </form>
       </section>
 
+
+      <section id="view-schedules" class="view">
+        <div class="section-intro"><div class="eyebrow">PERSISTENT AUTOMATION</div><h2>Scheduled tasks</h2><p>Create timezone-aware cron jobs that run through MAX's normal model and tool pipeline. The local MAX server must stay running.</p></div>
+        <div class="two-col">
+          <form id="scheduleForm" class="panel form-panel">
+            <h3>Create a schedule</h3>
+            <label>Name<input id="scheduleName" maxlength="80" placeholder="Daily research review" required></label>
+            <div class="form-row">
+              <label>Cron expression<input id="scheduleCron" value="0 9 * * 1-5" required><small class="muted">Minute Hour Day Month Weekday</small></label>
+              <label>Time zone<input id="scheduleTimezone" value="Asia/Kolkata" required></label>
+            </div>
+            <label>Task type<select id="scheduleKind"><option value="research">Research</option><option value="reasoning">Reasoning</option><option value="general">General</option><option value="coding">Coding</option><option value="vision">Vision</option><option value="voice">Voice</option><option value="automation">Automation</option></select></label>
+            <label>Instructions<textarea id="schedulePrompt" rows="5" maxlength="5000" placeholder="What should MAX do when this schedule runs?" required></textarea></label>
+            <div class="form-row">
+              <label>Model provider<input id="scheduleProvider" value="openrouter" placeholder="openrouter, nvidia, groq"></label>
+              <label>Model ID<input id="scheduleModel" placeholder="Optional model ID"></label>
+            </div>
+            <div class="schedule-note">Scheduled tasks are read-only in this build. Calls, messages, publishing, purchases and file changes cannot be scheduled.</div>
+            <button class="button primary" type="submit">Create schedule</button>
+            <div id="scheduleResult" class="form-error" role="status"></div>
+          </form>
+          <div class="panel">
+            <div class="panel-head"><h3>Your schedules</h3><button class="button ghost small" id="loadSchedules" type="button">Reload</button></div>
+            <div id="scheduleList" class="record-list"><div class="empty">Connect with the owner token to manage schedules.</div></div>
+          </div>
+        </div>
+      </section>
+
       <section id="view-tasks" class="view">
         <div class="section-intro"><div class="eyebrow">TASK HISTORY</div><h2>Execution ledger</h2><p>Review completed, failed and recoverable tasks. Resuming a task is an owner-protected action.</p></div>
         <div class="panel"><div class="panel-head"><h3>Recent tasks</h3><button class="button ghost small" id="loadTasks">Reload</button></div><div id="tasksList" class="record-list"><div class="empty">Connect to load tasks.</div></div></div>
@@ -149,10 +178,10 @@
       </section>
 
       <section id="view-capabilities" class="view">
-        <div class="section-intro"><div class="eyebrow">FEATURE INVENTORY</div><h2>What MAX includes</h2><p>Original upstream implementations stay in the repository; MAX adds one task surface and coordinates access.</p></div>
+        <div class="section-intro"><div class="eyebrow">FEATURE INVENTORY</div><h2>What MAX includes</h2><p>Selected strengths from the source projects are adapted into one canonical MAX runtime, with no duplicate agent stacks.</p></div>
         <div id="capabilityList" class="capability-grid"><div class="empty wide">Connect to load capabilities.</div></div>
       </section>
-      <footer><span>MAX v2 · One parent repository</span><span>Local-first · Owner-controlled · Auditable</span></footer>
+      <footer><span>MAX v2.4 · Universal AI Agent</span><span>Local-first · Owner-controlled · Auditable</span></footer>
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
