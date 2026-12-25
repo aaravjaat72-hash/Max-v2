@@ -54,7 +54,6 @@ clone_one() {
     --exclude='.env.local' \
     --exclude='.env.*.local' \
     --exclude='*.pyc' \
-    --exclude='*.log' \
     --exclude='.DS_Store' \
     "$checkout/" "$destination/"
 
