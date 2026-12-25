@@ -65,6 +65,8 @@ Run a task using the unified MAX task surface:
 node max.mjs chat --kind coding --module aurotrone --model openrouter/provider-model "Inspect this project"
 node max.mjs chat --kind research --module kunomax --model openrouter/provider-model "Research this question"
 node max.mjs capabilities
+node max.mjs agents
+node max.mjs parallel --tasks-json '{"tasks":[{"kind":"research","prompt":"Research one topic"},{"kind":"coding","prompt":"Inspect a local codebase"}]}'
 node max.mjs plan --plan-json '{"title":"Research task","objective":"Collect and summarize information","steps":[{"id":"research","kind":"research","effect":"read_only","prompt":"Research the requested topic."}]}'
 node max.mjs tasks list
 node max.mjs skills list
@@ -100,7 +102,7 @@ The two upstream projects also contain the original browser/computer, voice, mes
 
 ## Verification status
 
-The MAX CI workflow checks JavaScript syntax, dashboard JavaScript syntax, JSON configuration, imported source provenance and MAX core unit tests. These checks do not constitute a full upstream build of both large projects, nor do they prove live provider calls, browser sessions, telephony, device control or every external integration. Those need separate runtime tests with the relevant dependencies and credentials.
+The MAX CI workflow checks JavaScript and shell syntax, dashboard JavaScript syntax, JSON configuration, imported source provenance, MAX core unit tests, local server startup, dashboard delivery and authenticated API smoke tests. These checks do not constitute a full upstream build of both large projects, nor do they prove live provider calls, browser sessions, telephony, device control or every external integration. Those need separate runtime tests with the relevant dependencies and credentials.
 
 ## Safety and licensing
 
