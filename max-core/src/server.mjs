@@ -8,6 +8,7 @@ import { ApprovalRegistry } from "./approval-registry.mjs";
 import { createAuditLogger } from "./audit.mjs";
 import { createNativeEngineMap, inspectNativeModules } from "./native-runtime.mjs";
 import { MaxOrchestrator } from "./orchestrator.mjs";
+import { createMemoryStore } from "./memory-store.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DEFAULT_CONFIG = path.join(ROOT, "config", "max.json");
@@ -108,6 +109,11 @@ async function main() {
   const audit = createAuditLogger(
     process.env.MAX_AUDIT_PATH ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH) : path.join(ROOT, ".max-data", "audit.jsonl"),
   );
+  const memory = createMemoryStore({
+    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
+    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
+    retentionDays: config.memory?.retentionDays ?? 365,
+  });
   const orchestrator = new MaxOrchestrator({ config, engines, approvals, audit });
 
   const server = http.createServer(async (request, response) => {
@@ -129,6 +135,52 @@ async function main() {
         }
         const modules = await inspectNativeModules(config);
         return sendJson(response, 200, { modules });
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/memory") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const records = await memory.search({
+          query: url.searchParams.get("query") ?? "",
+          type: url.searchParams.get("type") ?? undefined,
+          project: url.searchParams.get("project") ?? undefined,
+          limit: Number(url.searchParams.get("limit") ?? 20),
+        });
+        return sendJson(response, 200, { records });
+      }
+
+      if (request.method === "GET" && url.pathname === "/v1/memory/export") {
+        if (!authorized(request, ownerToken)) {
+          return sendJson(response, 401, { error: "Owner authorization required." });
+        }
+        const records = await memory.exportAll();
+        return sendJson(response, 200, { records });
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/memory") {
+        if (!authorized(request, apiToken)) {
+          return sendJson(response, 401, { error: "Unauthorized." });
+        }
+        const body = await readJsonBody(request);
+        const record = await memory.remember(body);
+        await audit({
+          event: "memory_recorded",
+          taskId: body.taskId ?? null,
+          status: "stored",
+        });
+        return sendJson(response, 201, { record });
+      }
+
+      if (request.method === "DELETE" && url.pathname.startsWith("/v1/memory/")) {
+        if (!authorized(request, ownerToken)) {
+          return sendJson(response, 401, { error: "Owner authorization required." });
+        }
+        const id = decodeURIComponent(url.pathname.slice("/v1/memory/".length));
+        const deleted = await memory.delete(id, { ownerAuthorized: true });
+        if (!deleted) return sendJson(response, 404, { error: "Memory record not found." });
+        await audit({ event: "memory_deleted", status: "deleted" });
+        return sendJson(response, 200, { deleted: true, id });
       }
 
       if (request.method === "POST" && url.pathname === "/v1/approvals") {
