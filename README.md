@@ -2,80 +2,61 @@
 
 **MAX — Personal AI Operating System**
 
-MAX v2 combines two existing agent codebases as independent engines under one MAX control plane:
+MAX is one complete software project and one final repository. It incorporates the source code and capabilities of both selected projects directly into MAX, then adds MAX-owned intelligence and product features.
 
-- **Aurotrone Runtime** — TypeScript/Node.js gateway, agent runtime, channels, plugin system, browser/computer control, memory, scheduling and voice-call extension.
-- **Kunomax Engine** — Python agent runtime, skill learning, subagent orchestration, memory-provider interfaces, tool registry and execution backends.
-- **MAX Control Plane** — the project-owned layer for task planning, model routing, permissions, approvals, unified memory policy, audit logs and engine coordination.
+## Included source code
+
+- **Aurotrone source** — the complete TypeScript/Node.js codebase, including its gateway, agent and provider code, channels, extensions, browser/computer control, memory, scheduling, applications, tests, assets and documentation.
+- **Kunomax source** — the complete Python/Node.js codebase, including its agent runtime, tools, model providers, browser and computer-use code, memory providers, skill-learning system, execution backends, tests, assets and documentation.
+- **MAX-owned code** — unified orchestration, model selection, memory policy, multi-agent coordination, permissions, auditability, self-improving tools, unified setup, CLI/API and user interface.
+
+The imported projects are internal source modules of MAX, not external products that users must separately deploy or manage.
+
+## Single-project rule
+
+MAX has one repository, one owner-facing product, one configuration surface, one setup/launcher experience and one release process. Internal source folders preserve their native project layouts and dependency manifests so upstream code continues to build correctly.
+
+The two source projects use different languages. TypeScript/Node.js and Python dependencies therefore remain declared in their own internal module manifests, while MAX provides the unified setup and runtime supervision. This is an implementation boundary inside one product, not two separately operated systems.
 
 ## Repository layout
 
 ```text
 MAX-v2/
-├── .github/workflows/       # repeatable source import workflow
-├── config/                  # MAX configuration templates
-├── docs/                    # architecture and security decisions
-├── engines/
-│   ├── aurotrone/           # copied from V2-auro
-│   └── kunomax/             # copied from kunomax
-├── max-core/                # MAX-owned orchestration layer
-├── scripts/                 # import and maintenance scripts
-├── LICENSE                 # MAX-authored files only
-└── THIRD_PARTY_NOTICES.md   # upstream and dependency attributions
+├── modules/
+│   ├── aurotrone/          # Complete incorporated Aurotrone source
+│   └── kunomax/            # Complete incorporated Kunomax source
+├── max-core/               # MAX-owned application and orchestration
+├── config/                 # Unified MAX configuration
+├── docs/                   # Architecture, audits and security decisions
+├── scripts/                # Unified setup, source maintenance and checks
+├── LICENSE                 # MAX-authored material only
+└── THIRD_PARTY_NOTICES.md  # Upstream and dependency attributions
 ```
 
-The initial import preserves each engine's original directory structure, manifest, tests and license files. It excludes Git metadata, local environments, dependency folders, build outputs, caches and local secret files.
+## Preservation policy
 
-## Runtime requirements
+The source import preserves committed source code, tests, documentation, manifests, lockfiles, assets, workflows and license notices. It excludes Git history, installed dependency directories, local environments, caches and private local secrets. Tracked build/runtime assets are retained; source folders are not flattened or stripped of files merely to make the directory tree look smaller.
 
-The engines have independent requirements. Check their own README and manifests before installing:
+Where both projects implement the same capability, MAX will preserve both original implementations and tests, choose one canonical user-facing route, and use explicit compatibility adapters or fallbacks. No original feature is removed simply because another implementation overlaps it.
 
-- Aurotrone: supported Node.js release and pnpm 12.
-- Kunomax: Python environment and its pinned package-manager tooling.
-- MAX Control Plane: Node.js 26.1+ is the intended common runtime baseline.
+## MAX capabilities
 
-Do not combine or flatten the engines' dependency manifests. Install and run each engine from its own directory.
+The MAX-owned layer is being built to provide:
 
-## Configuration and secrets
+- Multi-agent planning, delegation and coordination.
+- Unified, provenance-aware memory and task resumption.
+- Model/provider routing and bounded fallback.
+- Browser, computer and software-development workflows.
+- Voice-call integration through configured providers.
+- Server and workspace management.
+- Self-improving tools and skills with versioning and rollback.
+- Owner approvals for external or destructive actions.
+- Sandboxed execution, budgets, timeouts and audit logs.
 
-Copy the relevant `.env.example` files to local environment files only when needed. Never commit API keys, OAuth tokens, phone credentials, cookies, private keys or live browser profiles. Keep secrets in deployment environment variables or a dedicated secret manager.
+## Current status
 
-## Import the engines
-
-The one-time workflow is **Import MAX engines**. Open the repository's Actions tab and run it on `main` if the initial automatic trigger has not appeared. See [docs/IMPORT_INSTRUCTIONS.md](docs/IMPORT_INSTRUCTIONS.md).
-
-## Development status
-
-The source import is the foundation, not proof that the hybrid runtime is already integrated. MAX-specific bridges must be implemented against the exact engine APIs and verified with tests before being described as operational.
+The two source snapshots have been imported successfully. The single-project source layout and integration layer are being prepared. A successful source import is not yet proof that every feature is integrated, that the combined project builds, or that every runtime path has passed tests. Those claims will be made only after the relevant checks pass.
 
 ## Licensing
 
-The root `LICENSE` applies to MAX-authored code and project documentation only. Imported engine files remain under their respective upstream licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the license files inside each engine directory.
-
-## MAX control plane (initial implementation)
-
-The MAX-owned API is dependency-free and runs on Node.js 26.1+:
-
-```bash
-cp config/max.example.json config/max.json
-export MAX_API_TOKEN="$(openssl rand -hex 32)"
-export MAX_OWNER_TOKEN="$(openssl rand -hex 32)"
-pnpm start
-```
-
-The API binds to localhost only. Keep the API token and owner token separate.
-The owner token is required to issue one-use approval receipts; neither token
-belongs in a prompt or a committed file.
-
-- `GET /health` — local health check.
-- `GET /v1/engines` — engine bridge status (API token required).
-- `POST /v1/tasks` — submit a task (API token required).
-- `POST /v1/approvals` — issue an exact-action approval receipt (owner token required).
-
-Run the core tests with `pnpm test`.
-
-**Integration status:** the control-plane API, task validation, model-route
-selection and approval gate are implemented. The engine directories and
-versioned engine bridge services must be imported/configured before MAX can
-execute real engine tasks. Empty model routes in the example configuration
-are intentional; configure provider/model choices and bridge endpoints locally.
+The root MAX license applies only to MAX-authored material. Imported source files retain their original licenses and copyright notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the license files inside each source module.
