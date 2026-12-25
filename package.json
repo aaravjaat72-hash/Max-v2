@@ -9,9 +9,14 @@
   },
   "packageManager": "pnpm@12.15.0",
   "scripts": {
-    "check:source-lock": "node scripts/check-source-lock.mjs",
-    "start": "node max-core/src/server.mjs",
+    "setup": "node max.mjs setup",
+    "doctor": "node max.mjs doctor",
+    "install:modules": "node max.mjs install",
+    "start": "node max.mjs start",
+    "gateway": "node max.mjs gateway",
+    "chat": "node max.mjs chat",
     "test": "node --test max-core/test/*.test.mjs",
+    "check:source-lock": "node scripts/check-source-lock.mjs",
     "import:sources": "bash scripts/import-sources.sh"
   }
 }
