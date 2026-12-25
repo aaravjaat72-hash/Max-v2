@@ -32,7 +32,7 @@ Usage:
   node max.mjs setup
   node max.mjs doctor
   node max.mjs install
-  node max.mjs chat --kind general --engine aurotrone --model provider/model "Your task"
+  node max.mjs chat --kind general --module aurotrone --model provider/model "Your task"
   node max.mjs start
   node max.mjs gateway
   node max.mjs aurotrone <native Aurotrone CLI arguments>
@@ -52,7 +52,7 @@ Commands:
 
 Chat options:
   --kind       general | reasoning | coding | research | vision | voice | automation
-  --engine     aurotrone | kunomax
+  --module     aurotrone | kunomax
   --provider   Provider id (optional when model uses provider/model format)
   --model      Model id or provider/model
   --cwd        Workspace directory
@@ -62,7 +62,7 @@ Chat options:
 Examples:
   node max.mjs setup
   node max.mjs doctor
-  node max.mjs chat --engine kunomax --model openrouter/provider-model "Summarize this project"
+  node max.mjs chat --module kunomax --model openrouter/provider-model "Summarize this project"
   node max.mjs aurotrone gateway status
   node max.mjs kunomax --help
 
@@ -213,7 +213,7 @@ async function doctor() {
   const routes = Object.values(config.modelRouting?.routes ?? {}).flat();
   checks.push({
     name: "Model route configured",
-    ok: routes.some((route) => route && route.engine && route.provider && route.model),
+    ok: routes.some((route) => route && route.module && route.provider && route.model),
     detail: "Add at least one provider/model route in config/max.json.",
     warning: true,
   });
@@ -275,7 +275,7 @@ function parseChatArgs(args) {
   const prompt = [];
   for (let index = 0; index < args.length; index += 1) {
     const item = args[index];
-    if (item === "--prompt" || item === "--kind" || item === "--engine" ||
+    if (item === "--prompt" || item === "--kind" || item === "--module" ||
         item === "--provider" || item === "--model" || item === "--cwd" || item === "--effect") {
       const key = item.slice(2);
       const value = args[index + 1];
@@ -297,7 +297,7 @@ function parseChatArgs(args) {
 function routeForChat(config, options) {
   const existing = resolveModelRoute(options.kind, config.modelRouting);
   const model = options.model ?? existing?.model;
-  const engine = options.engine ?? existing?.engine ?? "aurotrone";
+  const module = options.module ?? existing?.module ?? "aurotrone";
   if (!model) {
     throw new Error("No model supplied and no model route is configured. Add a route in config/max.json or pass --model provider/model.");
   }
@@ -306,7 +306,7 @@ function routeForChat(config, options) {
   if (!provider && model.includes("/")) provider = model.split("/")[0];
   if (!provider) throw new Error("Provider is required. Use --provider or provider/model format.");
   return {
-    engine,
+    module,
     provider,
     model,
     baseUrl: existing?.baseUrl,
@@ -327,7 +327,7 @@ async function chat(args) {
     : [];
   config.modelRouting.routes[options.kind] = [
     route,
-    ...current.filter((item) => item?.engine !== route.engine || item?.model !== route.model),
+    ...current.filter((item) => item?.module !== route.module || item?.model !== route.model),
   ];
 
   const auditPath = process.env.MAX_AUDIT_PATH
@@ -445,7 +445,7 @@ async function parallelCommand(args) {
   });
   const orchestrator = new MaxOrchestrator({
     config,
-    engines: createIntegratedModuleMap(config),
+    modules: createIntegratedModuleMap(config),
     approvals: new ApprovalRegistry(),
     audit: createAuditLogger(auditPath),
     memory,
