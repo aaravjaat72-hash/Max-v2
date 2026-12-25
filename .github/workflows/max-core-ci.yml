@@ -41,7 +41,8 @@ jobs:
           node --check max.mjs
           node --check max-ui/app.js
           bash -n scripts/import-sources.sh
-          bash -n scripts/check-source-lock.mjs 2>/dev/null || true
+          node --check scripts/check-source-lock.mjs
+          node --check scripts/smoke-local-api.mjs
           node --check scripts/check-source-lock.mjs
           for file in max-core/src/*.mjs max-core/test/*.mjs; do
             node --check "$file"
