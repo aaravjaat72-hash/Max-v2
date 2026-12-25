@@ -6,53 +6,42 @@
     "language": "auto"
   },
   "runtime": {
+    "workspaceRoot": ".",
     "host": "127.0.0.1",
     "port": 8787,
     "requestTimeoutMs": 120000,
     "taskTimeoutMs": 900000,
-    "maxConcurrentTasks": 3,
-    "maxRetries": 2
+    "maxConcurrentTasks": 3
   },
-  "engines": {
+  "modules": {
     "aurotrone": {
       "enabled": true,
-      "root": "./engines/aurotrone",
-      "mode": "managed",
-      "gatewayHost": "127.0.0.1",
-      "gatewayPort": 18789,
-      "bridge": {
-        "baseUrl": null,
-        "tokenEnv": "MAX_AUROTRONE_BRIDGE_TOKEN",
-        "healthPath": "/health",
-        "executePath": "/v1/tasks/execute"
-      }
+      "root": "./modules/aurotrone",
+      "nodeCommand": "node"
     },
     "kunomax": {
       "enabled": true,
-      "root": "./engines/kunomax",
-      "mode": "managed",
+      "root": "./modules/kunomax",
+      "useUv": true,
+      "uvCommand": "uv",
       "pythonCommand": "python",
-      "bridge": {
-        "baseUrl": null,
-        "tokenEnv": "MAX_KUNOMAX_BRIDGE_TOKEN",
-        "healthPath": "/health",
-        "executePath": "/v1/tasks/execute"
-      }
+      "maxTurns": 20
     }
   },
   "modelRouting": {
     "defaultProvider": null,
     "defaultModel": null,
+    "defaultEngine": null,
     "routes": {
+      "general": [],
       "reasoning": [],
       "coding": [],
       "research": [],
       "vision": [],
       "voice": [],
+      "automation": [],
       "fallback": []
-    },
-    "maxFallbackAttempts": 2,
-    "defaultEngine": null
+    }
   },
   "approvals": {
     "requireForExternalMessages": true,
