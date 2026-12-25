@@ -11,9 +11,7 @@ AUROTRONE_URL="https://github.com/${OWNER}/V2-auro.git"
 
 mkdir -p "$ROOT/modules"
 
-# Migrate the already-imported directories without changing their contents.
-# The old folder name was only used for the first snapshot import; MAX now
-# owns both codebases as internal source modules in one unified project.
+# Migrate the first snapshot import into MAX's single internal source layout.
 if [[ -d "$ROOT/engines/kunomax" && ! -e "$ROOT/modules/kunomax" ]]; then
   mv "$ROOT/engines/kunomax" "$ROOT/modules/kunomax"
 fi
@@ -26,6 +24,8 @@ clone_one() {
   local url="$2"
   local checkout="$WORK/$name"
   local destination="$ROOT/modules/$name"
+  local expected_files=0
+  local copied_files=0
 
   echo "Cloning source snapshot: $name..." >&2
   git clone --depth 1 --single-branch --branch main "$url" "$checkout"
@@ -35,36 +35,43 @@ clone_one() {
 
   mkdir -p "$destination"
 
-  # Git clone contains committed upstream files only. Preserve all committed
-  # source, tests, docs, manifests, assets and generated files. Exclude only
-  # VCS metadata, local dependency environments, caches and private secrets.
+  # Copy every committed file and symlink from the fresh checkout. Only Git
+  # metadata and private local environment secrets are excluded. Dependencies,
+  # generated assets, app bundles, coverage, caches and tracked build output
+  # are not filtered out: if upstream committed them, MAX keeps them.
   rsync -a --delete \
     --exclude='.git/' \
-    --exclude='node_modules/' \
-    --exclude='.venv/' \
-    --exclude='venv/' \
-    --exclude='__pycache__/' \
-    --exclude='.pytest_cache/' \
-    --exclude='.mypy_cache/' \
-    --exclude='.ruff_cache/' \
-    --exclude='.turbo/' \
-    --exclude='.next/' \
-    --exclude='coverage/' \
     --exclude='.env' \
     --exclude='.env.local' \
-    --include='.env.example' \
-    --include='.env.sample' \
-    --include='.env.template' \
-    --exclude='.env.*' \
-    --exclude='*.pyc' \
-    --exclude='.DS_Store' \
+    --exclude='.env.*.local' \
     "$checkout/" "$destination/"
 
-  printf '%s\n' "$sha"
+  # Verify that every non-secret tracked path exists in MAX after the copy.
+  while IFS= read -r -d '' relative_path; do
+    case "$relative_path" in
+      .env|.env.local|.env.*.local) continue ;;
+    esac
+    expected_files=$((expected_files + 1))
+    if [[ ! -e "$destination/$relative_path" && ! -L "$destination/$relative_path" ]]; then
+      echo "Missing imported path in $name: $relative_path" >&2
+      return 4
+    fi
+  done < <(git -C "$checkout" ls-tree -r --name-only -z HEAD)
+
+  copied_files="$(find "$destination" -type f -o -type l | wc -l | tr -d ' ')"
+  if [[ "$copied_files" -ne "$expected_files" ]]; then
+    echo "Import count mismatch for $name: expected $expected_files tracked paths, found $copied_files." >&2
+    return 5
+  fi
+
+  printf '%s %s\n' "$sha" "$expected_files"
 }
 
-KUNOMAX_SHA="$(clone_one kunomax "$KUNOMAX_URL")"
-AUROTRONE_SHA="$(clone_one aurotrone "$AUROTRONE_URL")"
+KUNOMAX_RESULT="$(clone_one kunomax "$KUNOMAX_URL")"
+AUROTRONE_RESULT="$(clone_one aurotrone "$AUROTRONE_URL")"
+
+read -r KUNOMAX_SHA KUNOMAX_FILES <<< "$KUNOMAX_RESULT"
+read -r AUROTRONE_SHA AUROTRONE_FILES <<< "$AUROTRONE_RESULT"
 
 if [[ ! -f "$ROOT/modules/kunomax/LICENSE" || ! -f "$ROOT/modules/aurotrone/LICENSE" ]]; then
   echo "An upstream license file is missing; refusing to finish the source import." >&2
@@ -73,25 +80,28 @@ fi
 
 cat > "$ROOT/UPSTREAMS.lock.json" <<EOF
 {
+  "generated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "sources": {
     "kunomax": {
       "repository": "$KUNOMAX_URL",
       "branch": "main",
       "commit": "$KUNOMAX_SHA",
-      "path": "modules/kunomax"
+      "path": "modules/kunomax",
+      "tracked_paths": $KUNOMAX_FILES
     },
     "aurotrone": {
       "repository": "$AUROTRONE_URL",
       "branch": "main",
       "commit": "$AUROTRONE_SHA",
-      "path": "modules/aurotrone"
+      "path": "modules/aurotrone",
+      "tracked_paths": $AUROTRONE_FILES
     }
   }
 }
 EOF
 
-# Remove the now-empty legacy directory after the tracked contents have moved.
 rmdir "$ROOT/engines" 2>/dev/null || true
 
-echo "Both complete source snapshots are now part of the unified MAX project."
-echo "Review UPSTREAMS.lock.json and THIRD_PARTY_NOTICES.md."
+echo "Both complete source projects are now included inside MAX."
+echo "Kunomax tracked paths copied: $KUNOMAX_FILES"
+echo "Aurotrone tracked paths copied: $AUROTRONE_FILES"
