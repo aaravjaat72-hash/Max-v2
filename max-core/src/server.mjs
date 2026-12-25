@@ -4,18 +4,9 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ApprovalRegistry } from "./approval-registry.mjs";
-import { createAuditLogger } from "./audit.mjs";
-import { registerNativeTools } from "./native-tools.mjs";
-import { MaxOrchestrator } from "./orchestrator.mjs";
-import { createMemoryStore } from "./memory-store.mjs";
-import { MaxAgentCoordinator } from "./agent-coordinator.mjs";
-import { TaskLedger } from "./task-ledger.mjs";
-import { SkillsRegistry } from "./skills-registry.mjs";
-import { inspectCapabilities } from "./capability-catalog.mjs";
+import { createMaxRuntime } from "./runtime.mjs";
 import { createPlan, executePlan } from "./planner.mjs";
-import { createAdvancedMemory } from "./advanced-memory.mjs";
-import { MaxToolRegistry } from "./tool-registry.mjs";
+import { inspectCapabilities } from "./capability-catalog.mjs";
 import { listAgentRoles } from "./agent-roster.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -121,58 +112,8 @@ async function main() {
   }
 
   const config = await loadConfig();
-  const approvals = new ApprovalRegistry();
-  const audit = createAuditLogger(
-    process.env.MAX_AUDIT_PATH ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH) : path.join(ROOT, ".max-data", "audit.jsonl"),
-  );
-  const memory = createMemoryStore({
-    filePath: path.join(ROOT, ".max-data", "memory.jsonl"),
-    memoryDir: path.join(ROOT, ".max-data", "memories"),
-    allowSensitiveFacts: config.memory?.allowSensitiveFacts === true,
-    retentionDays: config.memory?.retentionDays ?? 365,
-    memoryCharLimit: config.memory?.memoryCharLimit ?? 2200,
-    userCharLimit: config.memory?.userCharLimit ?? 1375
-  });
-  const advancedMemory = createAdvancedMemory({ store: memory });
-  await memory.load();
-  const toolRegistry = new MaxToolRegistry({
-    approvals,
-    audit,
-    maxConcurrent: config.tools?.maxConcurrent ?? 4,
-    defaultTimeoutMs: config.tools?.defaultTimeoutMs ?? 30_000
-  });
-  await registerNativeTools({ registry: toolRegistry, config, root: ROOT, memory: advancedMemory, audit });
-  toolRegistry.register({
-    id: "max.capabilities.list",
-    description: "List the selected and MAX-native capabilities of this universal agent.",
-    effect: "read_only",
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    handler: async () => inspectCapabilities()
-  });
-  toolRegistry.register({
-    id: "max.agents.list",
-    description: "List MAX's internal specialist roles and capability permissions.",
-    effect: "read_only",
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    handler: async () => listAgentRoles()
-  });
-  const orchestrator = new MaxOrchestrator({
-    config, approvals, audit, memory: advancedMemory, toolRegistry
-  });
-  const coordinator = new MaxAgentCoordinator({
-    orchestrator,
-    maxChildAgents: config.budgets?.maxChildAgents ?? 4,
-    maxConcurrentTasks: config.runtime?.maxConcurrentTasks ?? 3,
-  });
-  const ledger = new TaskLedger({
-    filePath: path.join(ROOT, ".max-data", "task-ledger.jsonl"),
-    maxEntries: config.budgets?.maxLedgerEntries ?? 5_000
-  });
-  await ledger.load();
-  const skills = new SkillsRegistry({
-    rootPath: path.join(ROOT, ".max-data", "skills-registry"),
-    config
-  });
+  const runtime = await createMaxRuntime({ root: ROOT, config });
+  const { approvals, audit, advancedMemory, orchestrator, coordinator, ledger, skills, toolRegistry } = runtime;
 
   const server = http.createServer(async (request, response) => {
     try {
