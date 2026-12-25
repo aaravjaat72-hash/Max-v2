@@ -106,7 +106,7 @@ async function main() {
   const engines = createNativeEngineMap(config);
   const approvals = new ApprovalRegistry();
   const audit = createAuditLogger(
-    process.env.MAX_AUDIT_PATH || path.join(ROOT, ".max-data", "audit.jsonl"),
+    process.env.MAX_AUDIT_PATH ? path.resolve(ROOT, process.env.MAX_AUDIT_PATH) : path.join(ROOT, ".max-data", "audit.jsonl"),
   );
   const orchestrator = new MaxOrchestrator({ config, engines, approvals, audit });
 
