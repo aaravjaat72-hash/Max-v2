@@ -281,6 +281,15 @@ async function chat(args) {
   const config = await loadConfig();
   const route = routeForChat(config, options);
   if (options.cwd) config.runtime.workspaceRoot = path.resolve(options.cwd);
+  config.modelRouting ??= {};
+  config.modelRouting.routes ??= {};
+  const existingRoutes = Array.isArray(config.modelRouting.routes[options.kind])
+    ? config.modelRouting.routes[options.kind]
+    : [];
+  config.modelRouting.routes[options.kind] = [
+    route,
+    ...existingRoutes.filter((item) => item?.provider !== route.provider || item?.model !== route.model)
+  ];
   const runtime = await createMaxRuntime({ root: ROOT, config });
   const result = await runtime.orchestrator.execute({
     kind: options.kind,
