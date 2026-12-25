@@ -194,11 +194,16 @@ async function doctor() {
   }
 
   const pythonCommand = config.modules?.kunomax?.pythonCommand ?? "python";
-  const pythonOkay = commandAvailable(pythonCommand, ["--version"]);
+  const usesUv = config.modules?.kunomax?.useUv !== false;
+  const pythonOkay = usesUv
+    ? commandAvailable(config.modules?.kunomax?.uvCommand ?? "uv", ["--version"])
+    : commandAvailable(pythonCommand, ["--version"]);
   checks.push({
-    name: "Python interpreter",
+    name: usesUv ? "Kunomax Python manager (uv)" : "Python interpreter",
     ok: pythonOkay,
-    detail: pythonOkay ? `Available via ${pythonCommand}.` : `Configure/install Python 3.14; command checked: ${pythonCommand}.`,
+    detail: pythonOkay
+      ? (usesUv ? "uv is available; project targets Python 3.14." : `Available via ${pythonCommand}.`)
+      : (usesUv ? "Install uv; it will resolve the project Python 3.14 from .python-version." : `Configure Python 3.14; command checked: ${pythonCommand}.`),
   });
 
   const routes = Object.values(config.modelRouting?.routes ?? {}).flat();
