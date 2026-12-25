@@ -85,13 +85,46 @@
     if (view === "tasks") loadTasks();
     if (view === "skills") loadSkills();
   };
+  const renderTaskRecords = (container, tasks) => {
+    if (!tasks?.length) { container.innerHTML = '<div class="empty">Nothing to show yet.</div>'; return; }
+    container.innerHTML = tasks.map((task) => {
+      const canResume = ["queued", "paused", "approval_required", "failed"].includes(task.status);
+      const action = canResume
+        ? `<button class="button ghost small" data-resume="${escapeHtml(task.taskId)}">Resume task</button>`
+        : "";
+      const detail = task.resultSummary || task.error || task.prompt || "";
+      return `<article class="record">
+        <div class="record-top"><strong>${escapeHtml(task.taskId)}</strong><span class="status ${escapeHtml(task.status)}">${escapeHtml(task.status)}</span></div>
+        <p>${escapeHtml(detail)}</p>
+        <div class="record-top"><small class="muted">${escapeHtml(task.kind)} · ${escapeHtml(task.effect)}</small>${action}</div>
+      </article>`;
+    }).join("");
+  };
+  const resumeTask = async (taskId) => {
+    if (!ownerToken) throw new Error("Owner token required to resume tasks.");
+    const { task } = await api("/v1/tasks/" + encodeURIComponent(taskId));
+    let approvalId;
+    if (task.approvalRequired) {
+      const receipt = await api("/v1/approvals", {
+        method: "POST", owner: true,
+        body: { taskId: task.taskId, effect: task.effect, target: task.target || "" }
+      });
+      approvalId = receipt.approvalId;
+    }
+    const result = await api("/v1/tasks/" + encodeURIComponent(taskId) + "/resume", {
+      method: "POST", owner: true, body: approvalId ? { approvalId } : {}
+    });
+    showToast("Task resume result: " + result.status);
+    await loadTasks();
+    await loadRecoverable();
+  };
   const loadTasks = async () => {
     const data = await api("/v1/tasks?limit=100");
-    renderRecords($("tasksList"), data.tasks, "taskId", "resultSummary");
+    renderTaskRecords($("tasksList"), data.tasks);
   };
   const loadRecoverable = async () => {
     const data = await api("/v1/tasks/recoverable");
-    renderRecords($("recoverableList"), data.tasks, "taskId", "prompt");
+    renderTaskRecords($("recoverableList"), data.tasks);
   };
   const loadSkills = async () => {
     const data = await api("/v1/skills/proposals?limit=100");
@@ -144,6 +177,15 @@
   });
   $("loadTasks").addEventListener("click", () => loadTasks().catch((error) => showToast(error.message)));
   $("loadRecoverable").addEventListener("click", () => loadRecoverable().catch((error) => showToast(error.message)));
+  for (const listId of ["tasksList", "recoverableList"]) {
+    $(listId).addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-resume]");
+      if (!button) return;
+      button.disabled = true;
+      try { await resumeTask(button.dataset.resume); }
+      catch (error) { showToast(error.message); button.disabled = false; }
+    });
+  }
   $("memoryForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     try {
