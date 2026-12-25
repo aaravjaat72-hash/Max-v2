@@ -25,7 +25,8 @@ function modelId(route) {
   return provider ? `${provider}/${model}` : model;
 }
 
-export function buildNativeCommand({ engine, module: moduleName, task, route, config = {} }) {\n  const selectedModule = moduleName ?? engine;
+export function buildNativeCommand({ engine, module: moduleName, task, route, config = {} }) {
+  const selectedModule = moduleName ?? engine;
   const prompt = String(task?.prompt ?? "").trim();
   if (!prompt) throw new TypeError("Task prompt is required.");
   const model = modelId(route);
