@@ -6,14 +6,16 @@
       "branch": "main",
       "commit": "5b6a99a7e61dd29825a061f889f1d213870b3c74",
       "path": "modules/kunomax",
-      "tracked_paths": 32823
+      "tracked_paths": 32823,
+      "tree": "5b7aff27e27b166fa20f8a22b92823974b1ff661"
     },
     "aurotrone": {
       "repository": "https://github.com/aaravjaat72-hash/V2-auro.git",
       "branch": "main",
       "commit": "e54e373e5d374a04a87e9c744180c794ad3aaf7d",
       "path": "modules/aurotrone",
-      "tracked_paths": 70055
+      "tracked_paths": 70055,
+      "tree": "acb63a673150de86e9e6105ffaa882aadf39e638"
     }
   }
 }
